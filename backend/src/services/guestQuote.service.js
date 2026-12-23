@@ -26,6 +26,9 @@ async function submitGuestQuote(data) {
     hazardous: !!data.hazardous,
     notes: data.notes,
     source: data.source,
+    termsAcceptedAt: new Date(), // the form requires it
+    marketingOptIn: !!data.marketingOptIn,
+    consentIp: data.consentIp,
   });
   email.sendGuestQuoteNotice(request);
   email.sendGuestQuoteReceipt(request);

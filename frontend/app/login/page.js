@@ -3,6 +3,7 @@ import { Suspense, useEffect, useState } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import st from './page.module.css';
+import SiteHeader from '@/components/site/SiteHeader';
 
 // useSearchParams needs a Suspense boundary so the page can be prerendered.
 export default function LoginPage() {
@@ -43,8 +44,9 @@ function LoginHandoff() {
 
   if (authError) {
     return (
-      <div className={st.screen}>
-        <img src="/logo.svg" alt="IFF Cargo" className={st.logo} />
+      <div className={st.page}>
+        <SiteHeader minimal />
+        <div className={st.screen}>
         <div className={st.panel} role="alert">
           <h1 className={st.title}>Verify your email to sign in</h1>
           <p className={st.error}>{authError}</p>
@@ -55,14 +57,21 @@ function LoginHandoff() {
             <a href="/" className={st.linkBtn}>IFF Cargo home</a>
           </div>
         </div>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className={st.screen} role="status">
-      <img src="/logo.svg" alt="IFF Cargo" className={st.logo} />
-      <p className={st.status}>Opening sign-in…</p>
+    <div className={st.page}>
+      <SiteHeader minimal />
+      <div className={st.screen} role="status">
+        <div className={st.panel}>
+          <span className={st.spinner} aria-hidden="true" />
+          <h1 className={st.title}>Opening secure sign-in…</h1>
+          <p className={st.text}>You&apos;ll sign in on IFF&apos;s secure sign-in page, then come straight back to your portal.</p>
+        </div>
+      </div>
     </div>
   );
 }

@@ -51,19 +51,21 @@ async function ensureFreightItem(base) {
   return cachedItemId;
 }
 
-// The QuickBooks customer for an IFF company (created once; id kept on the company).
+// The QuickBooks customer for an IFF company (created once; id kept on the company). Someone
+// booking without a company (e.g. IFF staff) is billed under their own name.
 async function ensureCustomer(base, company, user) {
-  if (company.qbCustomerId) return company.qbCustomerId;
-  const name = company.name || `${user.firstName} ${user.lastName}`;
+  if (company?.qbCustomerId) return company.qbCustomerId;
+  const personName = [user?.firstName, user?.lastName].filter(Boolean).join(' ') || user?.email || 'IFF customer';
+  const name = company?.name || personName;
   let customer = (await query(base, `select Id from Customer where DisplayName = '${escape(name)}'`)).Customer?.[0];
   if (!customer) {
     customer = (await qbRequest('POST', `${base}/customer?${MINOR}`, {
       DisplayName: name,
-      CompanyName: company.name,
+      ...(company?.name && { CompanyName: company.name }),
       ...(user?.email && { PrimaryEmailAddr: { Address: user.email } }),
     })).Customer;
   }
-  await Company.updateOne({ _id: company._id }, { qbCustomerId: customer.Id });
+  if (company?._id) await Company.updateOne({ _id: company._id }, { qbCustomerId: customer.Id });
   return customer.Id;
 }
 

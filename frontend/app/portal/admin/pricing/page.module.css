@@ -63,7 +63,7 @@ select.input {
 }
 textarea.input { height: auto; min-height: 72px; padding: 8px 10px; line-height: 1.45; resize: vertical; }
 .input:hover { border-color: #9d978b; }
-.input:focus { outline: none; border-color: var(--petrol-600); box-shadow: 0 0 0 3px rgba(21, 90, 133, .14); }
+.input:focus { outline: none; border-color: var(--petrol-600); box-shadow: 0 0 0 3px rgba(46, 95, 136, .14); }
 .input:disabled { background: var(--sunken); color: var(--mute); }
 .inputSm { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
 .changed { border-color: #d08a12; background: var(--warning-bg); }

@@ -118,7 +118,7 @@ brew services stop mongodb-community@6.0
 - **Database:** MongoDB 6.0 (via Homebrew, running as a single-node replica set for transactions)
 - **Auth:** JWT + bcrypt (token stored in localStorage), plus a mandatory email-OTP second factor after password login
 - **Validation:** Zod
-- **Design system:** tokens and shared components in `frontend/app/globals.css` (petrol `#0c3d5c` brand colour from the logo, neutral greys, semantic colours only for status; 4px controls / 6px panels; borders instead of shadows). Fonts: IBM Plex Sans (UI), IBM Plex Mono (reference numbers only)
+- **Design system:** tokens and shared components in `frontend/app/globals.css` (the logo's blue `#0c3d5c` for dark surfaces, brighter brand blue `#1b65a6` for actions, IFF amber as a sparing highlight, cool neutrals, semantic colours only for status; 6px controls / 10px panels / 16px feature cards). Public pages share `components/site/` (SiteHeader, SiteFooter, ServiceModal + services content). Fonts: Inter (UI), IBM Plex Mono (reference numbers only)
 
 ## Frontend Architecture (Next.js)
 - **Framework:** Next.js 16 with App Router (all pages are `'use client'`)
@@ -132,9 +132,14 @@ brew services stop mongodb-community@6.0
 ### Frontend Pages
 | Route | Description |
 |-------|-------------|
-| `/` | Landing page (hero, services, footer) |
+| `/` | Landing page (photo hero with a 3-step quote form (`components/site/QuoteStarter.js`, hands off to `/register` or `/quote-request`), services, about, "How to get a quote" walkthrough (a replica of the portal playing an LTL quote in five steps, `components/site/HowItWorks.js`), FAQ, contact; the page sets its own flatter palette and Arial on a `.page` wrapper so the portal is unaffected) |
 | `/login` | Split-screen login with API auth + email-OTP two-factor step |
 | `/register` | 3-step registration (info → company → EULA) |
+| `/track` | Public shipment tracking (same tracker as `/portal/track`, no sign-in; real data only, no demo fallback) |
+| `/services/[slug]` | One page per service (courier, trucking, air, ocean, customs, insurance-drayage) from `components/site/services.js` |
+| `/tools` | Shipping calculators: dimensional weight, air chargeable weight, CBM, LTL freight class (imperial and metric) |
+| `/documents` | Forms ("File to come" until IFF supplies files) and a per-shipment document checklist |
+| `/terms`, `/privacy` | Legal pages from `frontend/lib/legal.js`. ⚠️ **DRAFT text** written as placeholders (not copied from anyone); replace with lawyer-reviewed text (CIFFA trading conditions, PIPEDA/CASL privacy) before launch. The public forms' Terms checkbox can only be ticked via a pop-up that must be scrolled to the end |
 | `/portal` | Dashboard (stats, quick action, recent shipments) |
 | `/portal/quote` | Rate comparison — 6 types (envelope, parcel, LTL = instant; FTL, air, ocean = spot rate) — FedEx rate cards show the required FedEx disclaimer |
 | `/portal/shipments` | Shipment list with status filters, search, expandable detail rows |
@@ -231,6 +236,7 @@ Reasons that hold up given how this app is actually used:
 ### Operational
 | Collection | What it stores |
 |-------|---------------|
+| **ContactMessage** | Home page "Send us a message" — firstName, lastName, email, phone, service, message, status (`new`/`replied`/`closed`) |
 | **ActivityLog** | user, company, action, details (Mixed) — written via `activityLog.service.js`'s `logActivity()`, called on login, FedEx EULA acceptance, booking creation, and markup-rule changes |
 
 ### Relationships
@@ -284,6 +290,7 @@ Quote → Booking (one-to-one, when booked) → Shipment (one-to-one, once carri
 | `POST /api/fedex-account/:id/factor2/verify-pin` | Verify the PIN code |
 | `POST /api/fedex-account/:id/factor2/verify-invoice` | Verify via FedEx invoice details |
 | `DELETE /api/fedex-account/:id` | Disconnect a FedEx account |
+| `POST /api/contact` | Public: home page "Send us a message" — saved to `ContactMessage`, notice emailed to `SPOT_RATE_NOTIFY_EMAIL` (rate-limited, honeypot) |
 | `GET/POST /api/addresses` | List / create saved company addresses |
 | `PUT/DELETE /api/addresses/:id` | Update / delete a saved address |
 
@@ -411,15 +418,21 @@ Vercel is ideal for hosting the **frontend** (static HTML on CDN). For the Expre
 | Day & Ross | `dayross` | LTL, Parcel, Express | Mock (API form submitted, acct #197742) |
 | Manitoulin Transport | `manitoulin` | LTL, Northern/remote Canada | Mock |
 | Polaris Transportation | `polaris` | LTL, Ontario/Quebec/Western/US NE | Mock |
+| Purolator | `purolator` | Courier: envelopes and packages from Canada (domestic, US, international) | **Live (development keys)** — E-Ship SOAP: GetFullEstimate rates, CreateShipment + GetDocuments label, SchedulePickUp, TrackPackagesByPin. `backend/src/services/purolatorApi.service.js` (no XML dependency). The test account can't book pickups online (code 4100498), so those are left for IFF; dev labels are a fixed "For Testing Only" sample. Set `PUROLATOR_ENVIRONMENT=production` with production keys to go live |
 
 ### Priority Carriers to Add Next
 | Priority | Carrier | Why | API |
 |----------|---------|-----|-----|
-| 1 | Purolator | Largest Canadian-owned courier, parcel + freight | Yes — developer.purolator.com |
-| 2 | UPS | Second-largest global carrier, full API suite | Yes — developer.ups.com |
-| 3 | Canpar Express | Popular Canadian parcel/ground (TFI subsidiary) | Yes |
-| 4 | Canada Post | Essential for residential/rural, cheapest for light parcel | Yes — developer.canadapost.ca |
-| 5 | TST Overland / Canadian Freightways | TFI International brands, strong Canadian LTL | Yes |
+| 1 | UPS | Second-largest global carrier, full API suite | Yes — developer.ups.com |
+| 2 | Canpar Express | Popular Canadian parcel/ground (TFI subsidiary) | Yes |
+| 3 | Canada Post | Essential for residential/rural, cheapest for light parcel | Yes — developer.canadapost.ca |
+| 4 | TST Overland / Canadian Freightways | TFI International brands, strong Canadian LTL | Yes |
+
+**Not planned: Purolator Freight.** IFF (Uzair, Dec 2026) doesn't want Purolator for freight; Purolator stays
+courier-only (envelopes and parcels). For reference: Purolator's freight SOAP services exist on the same hosts
+(`/EWS/V1/FreightEstimating|FreightShipping|FreightPickUp|FreightTracking/...Service.asmx`) and the dev
+credentials list a test freight account, but IFF's key gets "Access Denied" (403) — freight would have to be
+enabled by Purolator first.
 
 ### All Courier & Parcel Carriers in Canada
 | Carrier | Services | API |

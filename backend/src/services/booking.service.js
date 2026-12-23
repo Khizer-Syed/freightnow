@@ -51,9 +51,9 @@ async function createBooking(userId, {
   }
 
   const company = quote.user.company ? await Company.findById(quote.user.company) : null;
-  // International parcels go through customs: DHL and FedEx need the contents and HS code.
+  // International parcels go through customs: DHL, FedEx and Purolator need the contents and HS code.
   const international = (quote.originCountry || 'CA').toUpperCase() !== (quote.destCountry || 'CA').toUpperCase();
-  if (international && quote.shipmentType === 'parcel' && ['fedex', 'dhl'].includes(selectedRate.carrierId) && !customs) {
+  if (international && quote.shipmentType === 'parcel' && ['fedex', 'dhl', 'purolator'].includes(selectedRate.carrierId) && !customs) {
     throw new ValidationError('For an international parcel, enter what is inside, its HS code and the country it was made in.');
   }
 

@@ -158,10 +158,10 @@ export default function BillingPage() {
     const html2pdf = (await import('html2pdf.js')).default;
     const cad = n => `C$${Number(n || 0).toFixed(2)}`;
     const amt = (n, c) => `${c === 'USD' ? 'US$' : 'C$'}${Number(n || 0).toFixed(2)}`;
-    const rows = st.lines.map(l => `<tr><td style="padding:6px 10px;border-bottom:1px solid #eee">${new Date(l.issuedAt).toLocaleDateString('en-CA')}</td><td style="padding:6px 10px;border-bottom:1px solid #eee">${l.invoiceNumber}</td><td style="padding:6px 10px;border-bottom:1px solid #eee">${l.description}</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;font-family:monospace">${amt(l.amount, l.currency)}</td></tr>`).join('');
+    const rows = st.lines.map(l => `<tr><td style="padding:6px 10px;border-bottom:1px solid #eee">${new Date(l.issuedAt).toLocaleDateString('en-CA')}</td><td style="padding:6px 10px;border-bottom:1px solid #eee">${l.invoiceNumber}</td><td style="padding:6px 10px;border-bottom:1px solid #eee">${l.description}</td><td style="padding:6px 10px;border-bottom:1px solid #eee;text-align:right;font-variant-numeric:tabular-nums">${amt(l.amount, l.currency)}</td></tr>`).join('');
     const container = document.createElement('div');
     container.innerHTML = `
-<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#1a1a2e;">
+<div style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#1a1a2e;">
   <div style="display:flex;justify-content:space-between;margin-bottom:32px;">
     <div><div style="font-size:24px;font-weight:700;">IFF <span style="color:#2563eb;">Cargo</span></div>
       <div style="font-size:12px;color:#666;line-height:1.6;">International Freight Forwarders<br>286 Attwell Drive, Unit 16<br>Toronto, ON M9W 5B2<br>416-798-4151</div></div>
@@ -174,11 +174,11 @@ export default function BillingPage() {
     <tbody>${rows}</tbody>
   </table>
   <table style="margin-left:auto;font-size:13px;">
-    ${st.totals?.USD > 0 ? `<tr><td style="padding:3px 12px;color:#666">USD invoices (at ${st.fxRate} CAD/USD)</td><td style="text-align:right;font-family:monospace">US$${st.totals.USD.toFixed(2)}</td></tr>` : ''}
-    <tr><td style="padding:3px 12px;color:#666">Total (CAD)</td><td style="text-align:right;font-family:monospace">${cad(st.totalCad)}</td></tr>
-    ${st.creditApplied > 0 ? `<tr><td style="padding:3px 12px;color:#666">Store credit</td><td style="text-align:right;font-family:monospace">− ${cad(st.creditApplied)}</td></tr>` : ''}
-    ${st.paidAmount > 0 ? `<tr><td style="padding:3px 12px;color:#666">Paid</td><td style="text-align:right;font-family:monospace">− ${cad(st.paidAmount)}</td></tr>` : ''}
-    <tr><td style="padding:8px 12px;font-weight:700;font-size:15px;border-top:2px solid #1a1a2e">Balance due</td><td style="text-align:right;font-weight:700;font-size:15px;font-family:monospace;border-top:2px solid #1a1a2e">${cad(st.balance)}</td></tr>
+    ${st.totals?.USD > 0 ? `<tr><td style="padding:3px 12px;color:#666">USD invoices (at ${st.fxRate} CAD/USD)</td><td style="text-align:right;font-variant-numeric:tabular-nums">US$${st.totals.USD.toFixed(2)}</td></tr>` : ''}
+    <tr><td style="padding:3px 12px;color:#666">Total (CAD)</td><td style="text-align:right;font-variant-numeric:tabular-nums">${cad(st.totalCad)}</td></tr>
+    ${st.creditApplied > 0 ? `<tr><td style="padding:3px 12px;color:#666">Store credit</td><td style="text-align:right;font-variant-numeric:tabular-nums">− ${cad(st.creditApplied)}</td></tr>` : ''}
+    ${st.paidAmount > 0 ? `<tr><td style="padding:3px 12px;color:#666">Paid</td><td style="text-align:right;font-variant-numeric:tabular-nums">− ${cad(st.paidAmount)}</td></tr>` : ''}
+    <tr><td style="padding:8px 12px;font-weight:700;font-size:15px;border-top:2px solid #1a1a2e">Balance due</td><td style="text-align:right;font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;border-top:2px solid #1a1a2e">${cad(st.balance)}</td></tr>
   </table>
   <div style="margin-top:40px;padding-top:20px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center;">Please pay by ${new Date(st.dueDate).toLocaleDateString('en-CA')} by EFT or cheque payable to International Freight Forwarders, quoting ${st.statementNumber}.</div>
 </div>`;
@@ -209,12 +209,12 @@ export default function BillingPage() {
     const issuedDate = inv.issuedAt ? new Date(inv.issuedAt).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
     const paidDate = inv.paidAt ? new Date(inv.paidAt).toLocaleDateString('en-CA', { year: 'numeric', month: 'long', day: 'numeric' }) : '';
     const itemRows = (inv.items || []).map(item =>
-      `<tr><td style="padding:8px 12px;border-bottom:1px solid #eee">${item.description}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right;font-family:monospace">$${item.amount?.toFixed(2)}</td></tr>`
+      `<tr><td style="padding:8px 12px;border-bottom:1px solid #eee">${item.description}</td><td style="padding:8px 12px;border-bottom:1px solid #eee;text-align:right;font-variant-numeric:tabular-nums">$${item.amount?.toFixed(2)}</td></tr>`
     ).join('');
 
     const container = document.createElement('div');
     container.innerHTML = `
-<div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#1a1a2e;">
+<div style="font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;padding:40px;color:#1a1a2e;">
   <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:40px;">
     <div>
       <div style="font-size:24px;font-weight:700;color:#1a1a2e;">IFF <span style="color:#2563eb;">Cargo</span></div>
@@ -229,14 +229,14 @@ export default function BillingPage() {
     <span style="display:inline-block;margin-right:24px;"><strong>Issued:</strong> ${issuedDate}</span>
     ${paidDate ? `<span style="display:inline-block;margin-right:24px;"><strong>Paid:</strong> ${paidDate}</span>` : ''}
     <span style="display:inline-block;margin-right:24px;"><strong>Currency:</strong> ${inv.currency}</span>
-    <span style="display:inline-block;padding:2px 10px;border-radius:12px;font-size:11px;font-weight:600;text-transform:uppercase;${inv.status === 'paid' ? 'background:#dcfce7;color:#166534;' : 'background:#fef3c7;color:#92400e;'}">${inv.status}</span>
+    <span style="display:inline-block;padding:2px 10px;border-radius:3px;font-size:11px;font-weight:600;text-transform:uppercase;${inv.status === 'paid' ? 'background:#dcfce7;color:#166534;' : 'background:#fef3c7;color:#92400e;'}">${inv.status}</span>
   </div>
   <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
     <thead><tr><th style="text-align:left;padding:10px 12px;background:#f8fafc;border-bottom:2px solid #e2e8f0;font-size:12px;text-transform:uppercase;color:#64748b;">Description</th><th style="text-align:right;padding:10px 12px;background:#f8fafc;border-bottom:2px solid #e2e8f0;font-size:12px;text-transform:uppercase;color:#64748b;">Amount</th></tr></thead>
     <tbody>
-      ${itemRows || `<tr><td style="padding:8px 12px">Freight services</td><td style="padding:8px 12px;text-align:right;font-family:monospace">$${inv.rawAmount?.toFixed(2)}</td></tr>`}
+      ${itemRows || `<tr><td style="padding:8px 12px">Freight services</td><td style="padding:8px 12px;text-align:right;font-variant-numeric:tabular-nums">$${inv.rawAmount?.toFixed(2)}</td></tr>`}
     </tbody>
-    <tfoot><tr><td style="font-weight:700;font-size:16px;padding:12px;border-top:2px solid #1a1a2e;">Total</td><td style="font-weight:700;font-size:16px;padding:12px;text-align:right;font-family:monospace;border-top:2px solid #1a1a2e;">${inv.currency} $${inv.rawAmount?.toFixed(2)}</td></tr></tfoot>
+    <tfoot><tr><td style="font-weight:700;font-size:16px;padding:12px;border-top:2px solid #1a1a2e;">Total</td><td style="font-weight:700;font-size:16px;padding:12px;text-align:right;font-variant-numeric:tabular-nums;border-top:2px solid #1a1a2e;">${inv.currency} $${inv.rawAmount?.toFixed(2)}</td></tr></tfoot>
   </table>
   <div style="margin-top:48px;padding-top:24px;border-top:1px solid #e2e8f0;font-size:11px;color:#94a3b8;text-align:center;">
     Thank you for shipping with IFF Cargo &mdash; International Freight Forwarders &mdash; Trusted since 1993
@@ -456,14 +456,16 @@ export default function BillingPage() {
         </div>
       )}
 
-      {/* Card payments — entered at each booking, never stored */}
-      <div className="section-card">
-        <div className={s.sectionTitle}>Card payments</div>
-        <p className={s.qbMessage}>
-          You enter your card when you book a shipment, and it&apos;s charged once for that booking.
-          Card details go straight to our payment processor, QuickBooks Payments. IFF never sees or stores them.
-        </p>
-      </div>
+      {/* Paying for bookings: a QuickBooks payment link per booking (monthly accounts are invoiced) */}
+      {account?.paymentTerms !== 'monthly' && (
+        <div className="section-card">
+          <div className={s.sectionTitle}>How you pay</div>
+          <p className={s.qbMessage}>
+            When you book, we reserve the shipment and send a secure QuickBooks payment link for it.
+            Pay by card or bank transfer on QuickBooks&apos; page; IFF never sees or stores your card. The carrier is booked once it&apos;s paid.
+          </p>
+        </div>
+      )}
 
       {/* Invoices */}
       <div className="section-card">

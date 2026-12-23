@@ -1,0 +1,8 @@
+.wrap { display: grid; gap: 8px; margin: 4px 0 18px; }
+.check { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 10px; align-items: start; font-size: var(--fs-sm); line-height: 1.5; color: var(--slate); }
+.check input { appearance: auto; -webkit-appearance: checkbox; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--petrol); cursor: pointer; }
+.check label { cursor: pointer; }
+.check a, .linkBtn { padding: 0; border: 0; background: none; font: inherit; color: var(--petrol); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.req { color: var(--danger); }
+.note { margin-left: 30px; font-size: var(--fs-xs); color: var(--mute); }
+.err { margin-left: 30px; font-size: var(--fs-sm); color: var(--danger); }

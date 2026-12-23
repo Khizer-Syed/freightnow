@@ -1,0 +1,16 @@
+.page { min-height: 100vh; background: var(--canvas); }
+.banner {
+  background:
+    radial-gradient(60% 120% at 90% 0%, rgba(46, 95, 136, .5) 0%, rgba(46, 95, 136, 0) 60%),
+    var(--petrol-900);
+  color: #fff;
+}
+.bannerInner { max-width: 1000px; margin: 0 auto; padding: 56px 32px 80px; }
+.banner h1 { font-size: clamp(32px, 4vw, 48px); font-weight: 700; letter-spacing: -.03em; line-height: 1.08; margin-bottom: 12px; }
+.banner p { max-width: 60ch; font-size: 17px; line-height: 1.6; color: rgba(255, 255, 255, .82); }
+.banner a { color: #fff; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.main { position: relative; max-width: 1000px; margin: -48px auto 0; padding: 0 32px 80px; min-height: 240px; }
+@media (max-width: 640px) {
+  .bannerInner { padding: 40px 16px 72px; }
+  .main { padding: 0 16px 56px; }
+}

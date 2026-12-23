@@ -29,6 +29,7 @@ const COMPANY_TO_CARRIER = {
   'fedex': 'fedex',
   'manitoulin': 'manitoulin',
   'manitoulin transport': 'manitoulin',
+  'purolator': 'purolator',
 };
 
 const COLUMN_TO_TYPE = { packages: 'parcel', envelopes: 'envelope', ltl: 'ltl' };
@@ -76,7 +77,13 @@ async function syncCarrierMapping({ log = console.log } = {}) {
   for (const carrierId of Object.keys(carriers)) {
     const m = mapped[carrierId];
     const update = m ? { shipmentTypes: m.shipmentTypes, lanes: m.lanes } : { shipmentTypes: [], lanes: [] };
-    await Carrier.updateOne({ carrierId }, { $set: update });
+    // Upsert: a carrier added to the code and the table is created (enabled) the first time
+    // this runs, so existing databases pick it up without re-seeding.
+    await Carrier.updateOne(
+      { carrierId },
+      { $set: update, $setOnInsert: { name: carriers[carrierId].name, enabled: true, providesLiveRates: false } },
+      { upsert: true },
+    );
     log(`  ${carrierId.padEnd(11)} ${m ? `${update.shipmentTypes.join(', ') || '—'}  |  ${update.lanes.join(', ') || '—'}` : 'not in Carrier_Mapping.md — will not be queried'}`);
   }
   for (const s of skipped) log(`  skipped: ${s}`);

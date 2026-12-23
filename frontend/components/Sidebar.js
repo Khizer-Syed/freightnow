@@ -5,7 +5,7 @@ import useRole from '@/lib/useRole';
 import s from './Sidebar.module.css';
 
 // Grouped by what people do: ship things, manage the account, and (IFF only) run operations.
-const GROUPS = [
+export const GROUPS = [
   {
     items: [
       { href: '/portal', label: 'Dashboard', icon: 'dashboard' },
@@ -43,7 +43,7 @@ const GROUPS = [
 ];
 
 const P = { width: 16, height: 16, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', strokeWidth: 1.75, strokeLinecap: 'round', strokeLinejoin: 'round', 'aria-hidden': true };
-const ICONS = {
+export const ICONS = {
   dashboard: <svg {...P}><path d="M4 4h7v9H4zM13 4h7v5h-7zM13 11h7v9h-7zM4 15h7v5H4z"/></svg>,
   quote: <svg {...P}><path d="M4 7h16M4 12h10M4 17h7"/><path d="M17 14l3 3-3 3"/></svg>,
   truck: <svg {...P}><path d="M2 6h12v10H2zM14 9h4l3 4v3h-7z"/><circle cx="6" cy="18" r="1.8"/><circle cx="17" cy="18" r="1.8"/></svg>,

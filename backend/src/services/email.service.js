@@ -32,6 +32,11 @@ function sendGuestQuoteNotice(request) {
   console.log(`[DEV EMAIL] To: ${spotRateInbox()} — New guest quote request ${request.requestNumber} (${mode}${request.volume ? ` ${request.volume.toUpperCase()}` : ''}): ${request.origin} → ${request.destination}. Contact ${request.name}, ${request.email}, ${request.phone}. See IFF Admin → Guest requests.`);
 }
 
+function sendContactMessageNotice(msg) {
+  const name = [msg.firstName, msg.lastName].filter(Boolean).join(' ');
+  console.log(`[DEV EMAIL] To: ${spotRateInbox()} — New message from the website: ${name}, ${msg.email}${msg.phone ? `, ${msg.phone}` : ''}${msg.service ? ` (service: ${msg.service})` : ''}. "${msg.message}"`);
+}
+
 function sendGuestQuoteReceipt(request) {
   console.log(`[DEV EMAIL] To: ${request.email} — Thanks ${request.name}, we received your quote request ${request.requestNumber} (${request.origin} → ${request.destination}). An IFF representative will contact you shortly.`);
 }
@@ -90,4 +95,4 @@ function sendStatementPayment(statement, amount) {
   console.log(`[DEV EMAIL] To: customer of ${statement.statementNumber} — Thank you, we received C$${amount.toFixed(2)} for statement ${statement.statementNumber}. ${statement.status === 'paid' ? 'It is now paid in full.' : `Remaining balance: C$${(statement.amountDue - statement.paidAmount).toFixed(2)}.`}`);
 }
 
-module.exports = { sendPaymentLink, sendLinkPaymentReceived, sendLinkBookingCancelled, sendStatementIssued, sendStatementPayment, sendAdjustmentNotice, sendAdjustmentCredit, sendAdjustmentReceipt, sendAdjustmentDisputeNotice, sendGuestQuotePrice, sendGuestQuoteDeclined, sendGuestQuoteNotice, sendGuestQuoteReceipt, sendOtpEmail, sendSpotRateRequestNotice, sendSpotRateQuotedNotice, sendSpotRateDeclinedNotice };
+module.exports = { sendContactMessageNotice, sendPaymentLink, sendLinkPaymentReceived, sendLinkBookingCancelled, sendStatementIssued, sendStatementPayment, sendAdjustmentNotice, sendAdjustmentCredit, sendAdjustmentReceipt, sendAdjustmentDisputeNotice, sendGuestQuotePrice, sendGuestQuoteDeclined, sendGuestQuoteNotice, sendGuestQuoteReceipt, sendOtpEmail, sendSpotRateRequestNotice, sendSpotRateQuotedNotice, sendSpotRateDeclinedNotice };

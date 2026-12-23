@@ -41,7 +41,7 @@
 
 .input { display: block; width: 100%; height: var(--h-md); margin-top: 6px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: var(--r-sm); font-size: var(--fs-base); color: var(--ink); background: var(--surface); transition: border-color .12s, box-shadow .12s; }
 
-.input:focus { outline: none; border-color: var(--petrol-600); box-shadow: 0 0 0 3px rgba(21, 90, 133, .14); }
+.input:focus { outline: none; border-color: var(--petrol-600); box-shadow: 0 0 0 3px rgba(46, 95, 136, .14); }
 
 .row {
   display: grid;
@@ -150,3 +150,5 @@
 .acceptedBox { background: var(--success-bg); border: 1px solid var(--success-line); border-left: 3px solid var(--success); color: #0f4f2a; border-radius: var(--r-sm); padding: 10px 12px; font-size: var(--fs-base); margin: 12px 0; }
 
 @media (max-width: 600px) { .card { padding: 20px 16px; } .row { grid-template-columns: 1fr; } }
+
+.privacyLink { padding: 0; border: 0; background: none; font: inherit; color: var(--petrol); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }

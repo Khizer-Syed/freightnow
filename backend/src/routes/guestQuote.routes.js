@@ -44,6 +44,8 @@ const guestQuoteSchema = z.object({
   notes: z.string().trim().max(2000).optional(),
   source: z.string().trim().max(40).optional(),
   website: z.string().optional(), // honeypot — must stay empty
+  acceptTerms: z.literal(true, { errorMap: () => ({ message: 'Please accept the Terms and Conditions' }) }),
+  marketingOptIn: z.boolean().optional(),
 }).superRefine((d, ctx) => {
   if (d.mode === 'ocean' && !['lcl', 'fcl'].includes(d.volume)) ctx.addIssue({ code: 'custom', path: ['volume'], message: 'Choose loose container load or full container load' });
   if (d.mode === 'land' && !['ltl', 'ftl'].includes(d.volume)) ctx.addIssue({ code: 'custom', path: ['volume'], message: 'Choose less than truckload or full truckload' });
@@ -54,7 +56,8 @@ publicRouter.post('/', limitRequests, validate(guestQuoteSchema), async (req, re
   try {
     // Honeypot filled in: answer as if it worked, store nothing.
     if (req.validated.website) return res.status(201).json({ requestNumber: null });
-    const { website, ...data } = req.validated;
+    const { website, acceptTerms, ...data } = req.validated;
+    data.consentIp = req.headers['x-forwarded-for'] || req.socket.remoteAddress || null;
     const result = await guestQuoteService.submitGuestQuote(data);
     res.status(201).json(result);
   } catch (err) { next(err); }

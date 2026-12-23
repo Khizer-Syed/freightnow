@@ -36,6 +36,7 @@ async function main() {
     { carrierId: 'dhl', name: 'DHL Express', shipmentTypes: ['envelope', 'parcel'], credentialsRef: 'env:DHL_USERNAME' },
     { carrierId: 'csa', name: 'CSA Transportation', shipmentTypes: ['ltl'], credentialsRef: 'env:CSA_USERNAME' },
     { carrierId: 'estes', name: 'Estes Express', shipmentTypes: ['ltl'], credentialsRef: 'env:ESTES_API_KEY' },
+    { carrierId: 'purolator', name: 'Purolator', shipmentTypes: ['envelope', 'parcel'], credentialsRef: 'env:PUROLATOR_KEY' },
   ];
   for (const c of carrierDefs) {
     await Carrier.create({ enabled: true, providesLiveRates: false, ...c });

@@ -67,12 +67,15 @@ const SUPPORT = {
     in_bond: 'INBOND',
   },
   polaris: {
-    liftgate_pickup: 'Lifgate_Pickup', liftgate_delivery: 'Lifgate_Delivery',
-    residential_pickup: 'Residential_Pickup', residential: 'Residential_Delivery',
-    inside_pickup: 'Inside_Pickup', inside_delivery: 'Inside_Delivery',
+    liftgate_pickup: 'Liftgate_Pickup', liftgate_delivery: 'Liftgate_Delivery',
+    residential: 'Residential_Delivery',
+    inside_delivery: 'Inside_Delivery',
     limited_access_pickup: 'Limited_Access_Pickup', limited_access_delivery: 'Limited_Access_Delivery',
     appointment: 'Appointment_Delivery',
-    do_not_stack: 'Do_Not_Stack', oversize: 'OverSizeFreight', in_bond: 'In_Bond',
+    do_not_stack: 'Do_Not_Stack', in_bond: 'In_Bond',
+    // Deprecated by Polaris's Rates API (Nov 2026 upgrade): Inside_Pickup, Residential_Pickup and
+    // OverSizeFreight can no longer be priced, so they're shown as not included.
+    inside_pickup: NO, residential_pickup: NO, oversize: NO,
   },
   xpo: {
     liftgate_pickup: 'OLG', liftgate_delivery: 'DLG',
@@ -112,6 +115,18 @@ const SUPPORT = {
     signature_adult: 'SD',
     hold_at_location: 'LX',
     hazmat: 'HE',
+  },
+  // Purolator option ids (Service Availability / GetServicesOptions). Residential maps to
+  // Purolator's residential signature service; dangerous goods need IFF to arrange.
+  purolator: {
+    pickup: 'pickup', // booked after the shipment (SchedulePickUp), not a priced option
+    residential: 'ResidentialSignature',
+    saturday: 'SaturdayDelivery',
+    saturday_pickup: 'SaturdayPickup',
+    signature_none: 'OriginSignatureNotRequired',
+    signature_adult: 'AdultSignatureRequired',
+    hold_at_location: 'HoldForPickup',
+    hazmat: NOT_ONLINE,
   },
 };
 

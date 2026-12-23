@@ -4,8 +4,6 @@ import { fetchAPI } from '@/lib/api';
 import { FEDEX_DISCLAIMER, FEDEX_DISCLAIMER_STYLE } from '@/lib/fedexCompliance';
 import { COUNTRIES } from '@/lib/countries';
 import { BOOKING_CONFIRMATION } from '@/lib/disclaimers';
-import { emptyCard, cardProblem, tokenizeCard } from '@/lib/cardPayments';
-import CardFields from '@/components/CardFields';
 import s from './BookingModal.module.css';
 
 // Booking step: review the rate, then enter what the carrier needs to create the shipment —
@@ -22,7 +20,7 @@ export default function BookingModal({ rate, request, onCancel, onConfirm }) {
   const origin = request?.origin || {};
   const dest = request?.destination || {};
   // International parcels clear customs: FedEx and DHL need the contents and HS code.
-  const needsCustoms = request?.shipmentType === 'parcel' && ['fedex', 'dhl'].includes(rate.carrier.id)
+  const needsCustoms = request?.shipmentType === 'parcel' && ['fedex', 'dhl', 'purolator'].includes(rate.carrier.id)
     && (origin.country || 'CA').toUpperCase() !== (dest.country || 'CA').toUpperCase();
 
   // Streets come from the addresses searched on the quote form; the unit (e.g. #1115) goes on line 2.
@@ -35,23 +33,20 @@ export default function BookingModal({ rate, request, onCancel, onConfirm }) {
   const [locationError, setLocationError] = useState('');
   const [holdLocation, setHoldLocation] = useState(null);
   const [error, setError] = useState('');
-  // Card customers pay at booking; monthly-terms customers are invoiced (no card).
+  // Pay-per-booking customers ("card" terms) pay through a QuickBooks payment link; monthly-terms
+  // customers are invoiced on their account.
   const [paymentTerms, setPaymentTerms] = useState(null); // 'card' | 'monthly' once the profile loads
-  const [payConfig, setPayConfig] = useState(null); // { cardTokenUrl }
-  const [card, setCard] = useState(emptyCard(origin.postalCode || ''));
+  const [payConfig, setPayConfig] = useState(null); // { connected, environment }
   const [credit, setCredit] = useState(0); // store credit in this rate's currency
   const [submitting, setSubmitting] = useState(false);
   const [measurementsConfirmed, setMeasurementsConfirmed] = useState(false);
   const [account, setAccount] = useState(null); // monthly terms: available credit
-  const [payWith, setPayWith] = useState('card'); // card customers: 'card' now, or 'qb_link' (QuickBooks invoice link)
-  const paysByCard = paymentTerms === 'card';
-  // Store credit is used first; the card pays the rest (nothing, if the credit covers it).
-  const creditUsed = paysByCard ? Math.min(credit, Number(rate.displayRate)) : 0;
-  const cardAmount = Math.round((Number(rate.displayRate) - creditUsed) * 100) / 100;
-  // QuickBooks link: the booking is reserved and the carrier booked once the invoice is paid.
-  const linkAvailable = paysByCard && cardAmount > 0 && !!payConfig?.connected;
-  const payByLink = linkAvailable && payWith === 'qb_link';
-  const cardNeeded = paysByCard && cardAmount > 0 && !payByLink;
+  const paysPerBooking = paymentTerms === 'card';
+  // Store credit is used first; the payment link covers the rest (nothing, if the credit covers it).
+  const creditUsed = paysPerBooking ? Math.min(credit, Number(rate.displayRate)) : 0;
+  const amountDue = Math.round((Number(rate.displayRate) - creditUsed) * 100) / 100;
+  // The booking is reserved, a QuickBooks payment link is sent, and the carrier is booked once it's paid.
+  const payByLink = paysPerBooking && amountDue > 0;
   const cur = rate.currency === 'USD' ? 'US$' : 'C$';
 
   // Pre-fill the shipper contact from the user's profile / company. The company's street is only
@@ -100,26 +95,12 @@ export default function BookingModal({ rate, request, onCancel, onConfirm }) {
       missing.push('what is inside and its HS code (6 to 10 digits)');
     }
     if (needsDg && (!dg.unNumber || !dg.properShippingName || !dg.hazardClass || !dg.quantity || !dg.emergencyPhone)) missing.push('dangerous goods details');
-    if (cardNeeded) {
-      const problem = cardProblem(card);
-      if (problem) missing.push(problem);
-      if (!payConfig?.cardTokenUrl) missing.push('a moment while card payments load');
-    }
     if (missing.length) { setError(`Please enter ${missing.join('; ')}.`); return; }
     if (!measurementsConfirmed) { setError('Please confirm that the weights and dimensions are accurate.'); return; }
     if (overLimit) { setError('This booking is more than your available credit. Pay your statement or contact IFF to raise your limit.'); return; }
-
-    let cardToken;
-    if (cardNeeded) {
-      setSubmitting(true);
-      setError('');
-      try {
-        cardToken = await tokenizeCard(payConfig.cardTokenUrl, card, origin.country);
-      } catch (err) {
-        setSubmitting(false);
-        setError(err.message);
-        return;
-      }
+    if (payByLink && payConfig && !payConfig.connected) {
+      setError('Online payment is unavailable right now, so this booking can\'t be reserved. Please try again later or call IFF at 416 798 4151.');
+      return;
     }
 
     const trim = o => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === 'string' ? v.trim() : v]).filter(([, v]) => v !== ''));
@@ -130,7 +111,6 @@ export default function BookingModal({ rate, request, onCancel, onConfirm }) {
         holdAtLocation: { locationId: holdLocation.locationId, locationType: holdLocation.locationType, name: holdLocation.name, address: holdLocation.address },
       }),
       ...(needsCustoms && { customs: trim(customs) }),
-      ...(cardToken && { cardToken }),
       ...(payByLink && { paymentMethod: 'qb_link' }),
       ...(rate.chargeCurrency && { chargeCurrency: rate.chargeCurrency }),
       measurementsConfirmed: true,
@@ -246,38 +226,20 @@ export default function BookingModal({ rate, request, onCancel, onConfirm }) {
           </>
         )}
 
-        {paysByCard && (
+        {paysPerBooking && (
           <>
-            <div className={s.section}>Payment{cardNeeded ? ' *' : ''}</div>
+            <div className={s.section}>Payment</div>
             {creditUsed > 0 && (
               <div className={`${s.hint} ${s.hintSpaced}`}>
                 Store credit applied: {cur}{creditUsed.toFixed(2)}.{' '}
-                {cardNeeded ? `Your card is charged the remaining ${cur}${cardAmount.toFixed(2)}.` : 'Your credit covers this booking. No card is needed.'}
-              </div>
-            )}
-            {linkAvailable && (
-              <div className={s.payChoice} role="radiogroup" aria-label="How to pay">
-                <label className={payWith === 'card' ? s.payChoiceOn : ''}>
-                  <input type="radio" name="payWith" checked={payWith === 'card'} onChange={() => setPayWith('card')} />
-                  <span><b>Pay by card now</b><br />Your shipment is booked with the carrier straight away.</span>
-                </label>
-                <label className={payWith === 'qb_link' ? s.payChoiceOn : ''}>
-                  <input type="radio" name="payWith" checked={payWith === 'qb_link'} onChange={() => setPayWith('qb_link')} />
-                  <span><b>Pay with QuickBooks link</b><br />We reserve the booking and send you a secure QuickBooks payment link (card or bank transfer). The carrier is booked as soon as it&apos;s paid. Unpaid reservations are cancelled after 24 hours.</span>
-                </label>
+                {payByLink ? `The remaining ${cur}${amountDue.toFixed(2)} is paid by payment link.` : 'Your credit covers this booking, so there is nothing to pay.'}
               </div>
             )}
             {payByLink && (
-              <div className={s.hint}>You&apos;ll get the payment link for {cur}{cardAmount.toFixed(2)} right after you reserve, and by email.</div>
-            )}
-            {cardNeeded && (
-              <>
-                <CardFields card={card} onChange={setCard} />
-                <div className={s.hint}>
-                  Your card is charged {cur}{cardAmount.toFixed(2)}{' '}when you confirm. Card details go directly to QuickBooks Payments; IFF doesn&apos;t see or store them.
-                  {payConfig?.environment === 'sandbox' && ' (Test mode: use a QuickBooks sandbox test card, e.g. 4111 1111 1111 1111.)'}
-                </div>
-              </>
+              <div className={s.payLink}>
+                <b>Pay by secure payment link</b>
+                <span>We reserve your booking and give you a QuickBooks payment link for {cur}{amountDue.toFixed(2)} right away (also sent by email). Pay by card or bank transfer. The carrier is booked as soon as it&apos;s paid; unpaid reservations are cancelled after 24 hours.</span>
+              </div>
             )}
           </>
         )}
@@ -302,14 +264,14 @@ export default function BookingModal({ rate, request, onCancel, onConfirm }) {
         {error && <div className={s.error}>{error}</div>}
 
         <p className={s.note}>
-          {paysByCard ? 'Your card is charged once, for this booking only. ' : 'The amount is added to your monthly invoice. '}
+          {paysPerBooking ? (payByLink ? 'Nothing is charged until you pay the link. ' : '') : 'The amount is added to your monthly invoice. '}
           Rates are estimates based on the weights and dimensions you entered.
         </p>
         {rate.carrier.id === 'fedex' && <p className={s.note} style={FEDEX_DISCLAIMER_STYLE}>{FEDEX_DISCLAIMER}</p>}
         <div className={s.actions}>
           <span className={s.actionsTotal}>{rate.currency === 'USD' ? 'US$' : 'C$'}{rate.displayRate.toFixed(2)} {rate.currency}</span>
           <button type="button" className={s.btnCancel} onClick={onCancel}>Cancel</button>
-          <button type="button" className={s.btnConfirm} onClick={submit} disabled={submitting}>{submitting ? 'Checking card…' : payByLink ? 'Reserve and get payment link' : paysByCard ? 'Pay and book' : 'Confirm booking'}</button>
+          <button type="button" className={s.btnConfirm} onClick={submit} disabled={submitting}>{submitting ? 'Reserving…' : payByLink ? 'Reserve and get payment link' : 'Confirm booking'}</button>
         </div>
       </div>
     </div>

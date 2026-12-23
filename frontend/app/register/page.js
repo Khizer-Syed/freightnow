@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { useAuth0 } from '@auth0/auth0-react';
 import { useRouter } from 'next/navigation';
 import st from '../login/page.module.css';
+import SiteHeader from '@/components/site/SiteHeader';
 
 export default function RegisterPage() {
   const { loginWithRedirect, isAuthenticated, isLoading } = useAuth0();
@@ -17,9 +18,15 @@ export default function RegisterPage() {
   }, [isLoading, isAuthenticated, loginWithRedirect, router]);
 
   return (
-    <div className={st.screen} role="status">
-      <img src="/logo.svg" alt="IFF Cargo" className={st.logo} />
-      <p className={st.status}>Opening account sign-up…</p>
+    <div className={st.page}>
+      <SiteHeader minimal />
+      <div className={st.screen} role="status">
+        <div className={st.panel}>
+          <span className={st.spinner} aria-hidden="true" />
+          <h1 className={st.title}>Opening account sign-up…</h1>
+          <p className={st.text}>Create your free IFF account on our secure sign-up page, then come straight back to compare live rates.</p>
+        </div>
+      </div>
     </div>
   );
 }

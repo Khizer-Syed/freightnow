@@ -23,7 +23,7 @@ const FREIGHT_CLASS_TABLE = [
 
 function freightClass(pcf) {
   for (const [min, cls] of FREIGHT_CLASS_TABLE) {
-    if (pcf >= min) return cls;
+    if (pcf + 1e-9 >= min) return cls; // epsilon: exact boundaries (13.5) aren't lost to float error
   }
   return 500;
 }

@@ -12,5 +12,6 @@
 |  | DHL | X | X |  | X |  |  | X |
 |  | CSA Transport |  |  | X |  | X |  | X |
 |  | FedEx | X | X |  | X | X | X | X |
+|  | Purolator | X | X |  | X | X |  | X |
 |  | FedEx Freight* |  |  | X | X | X | X | X |
 |  | UPS* | X | X |  | X | X | X | X |

@@ -214,6 +214,7 @@ async function getAllRates(params, userId) {
           carrierName: r.carrierName,
           serviceName: r.serviceName,
           serviceCode: r.serviceCode || null,
+          carrierQuoteRef: r.quoteReference || null,
           currency: r.currency,
           baseRate: r.baseRate,
           displayRate: r.displayRate,

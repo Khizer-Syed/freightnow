@@ -24,6 +24,8 @@ const userSchema = new Schema({
   company: { type: Schema.Types.ObjectId, ref: 'Company' },
   termsAcceptedAt: Date,
   termsAcceptedFromIp: String,
+  // Marketing emails (CASL): the opt-in itself is notifications.promotional; when it was given.
+  marketingConsentAt: Date,
   fedexTermsAcceptedAt: Date,
   fedexTermsAcceptedFromIp: String,
   notifications: { type: notificationPreferenceSchema, default: () => ({}) },

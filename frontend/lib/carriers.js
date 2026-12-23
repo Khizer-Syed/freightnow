@@ -7,6 +7,7 @@ export const CARRIERS = [
   { id: 'dhl', name: 'DHL Express', abbr: 'DHL', bg: '#fef9c3', color: '#d4002a', bc: '#fde68a' },
   { id: 'csa', name: 'CSA Transportation', abbr: 'CSA', bg: '#e8f0fe', color: '#003d7a', bc: '#a8c7fa' },
   { id: 'estes', name: 'Estes Express', abbr: 'EST', bg: '#fff7ed', color: '#c2410c', bc: '#fed7aa' },
+  { id: 'purolator', name: 'Purolator', abbr: 'PUR', bg: '#fef2f2', color: '#b91c1c', bc: '#fecaca' },
 ];
 
 export function getCarrier(id) {

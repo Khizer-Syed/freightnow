@@ -127,6 +127,21 @@ async function getShipmentById(shipmentId, userId) {
 // Called AFTER the booking transaction commits. Attempts a real carrier booking
 // and updates the Shipment with the carrier's tracking number + label.
 // If the carrier API fails, the shipment keeps its IFF tracking number (graceful degradation).
+// Flags the shipment for IFF staff to finish the carrier booking (nothing is sent to the carrier).
+async function _leaveForStaff(shipment, quote, reason, eventDescription) {
+  const manualCarrierBooking = { required: true, reason };
+  await Shipment.updateOne({ _id: shipment._id }, { manualCarrierBooking });
+  await TrackingEvent.create({
+    shipment: shipment._id,
+    event: 'Awaiting IFF review',
+    location: quote.originCity || quote.originPostal,
+    timestamp: new Date(),
+    description: eventDescription,
+  });
+  console.log(`[SHIPMENT] ${shipment.trackingNumber}: carrier booking left for IFF staff (${reason})`);
+  return { manualCarrierBooking };
+}
+
 async function bookWithCarrier(shipment, quote, selectedRate, company, input = {}) {
   const carrier = await getCarrier(selectedRate.carrierId);
   if (!carrier) return null;
@@ -137,20 +152,16 @@ async function bookWithCarrier(shipment, quote, selectedRate, company, input = {
   const accessorials = _bookedAccessorials(quote, selectedRate);
   if (['parcel', 'envelope'].includes(quote.shipmentType) && accessorials.includes('hazmat')
       && quote.options?.dgType !== 'BATTERY') {
-    const manualCarrierBooking = {
-      required: true,
-      reason: 'Dangerous goods: IFF will complete the carrier booking and send the label once the shipment is reviewed.',
-    };
-    await Shipment.updateOne({ _id: shipment._id }, { manualCarrierBooking });
-    await TrackingEvent.create({
-      shipment: shipment._id,
-      event: 'Awaiting IFF review',
-      location: quote.originCity || quote.originPostal,
-      timestamp: new Date(),
-      description: 'Dangerous goods shipment — carrier booking will be completed by IFF',
-    });
-    console.log(`[SHIPMENT] ${shipment.trackingNumber}: dangerous goods — carrier booking left for IFF staff`);
-    return { manualCarrierBooking };
+    return _leaveForStaff(shipment, quote,
+      'Dangerous goods: IFF will complete the carrier booking and send the label once the shipment is reviewed.',
+      'Dangerous goods shipment — carrier booking will be completed by IFF');
+  }
+
+  // A carrier can decline online booking for now (e.g. Polaris live rates with live orders
+  // switched off), so IFF staff place the order instead.
+  const notOnline = carrier.onlineBookingBlockedReason?.();
+  if (notOnline) {
+    return _leaveForStaff(shipment, quote, notOnline, `${selectedRate.carrierName}: carrier booking will be completed by IFF`);
   }
 
   // Build the details object the carrier adapter expects
@@ -274,6 +285,8 @@ function _buildCarrierDetails(quote, selectedRate, company, input = {}) {
     pickupReadyTime: quote.pickupReadyTime,
     pickupCloseTime: quote.pickupCloseTime,
     serviceType: selectedRate.serviceCode || null,
+    // The carrier's quote number for the booked rate (Polaris requires it on the order).
+    carrierQuoteRef: selectedRate.carrierQuoteRef || null,
     packagingType: quote.options?.fedexPackaging || 'YOUR_PACKAGING',
     // The options the customer was quoted for — each carrier adapter maps them to its own codes.
     accessorials,

@@ -10,6 +10,10 @@ const { trace: polarisTrace, rate: polarisRate, createOrder: polarisCreateOrder 
 // Canada, or Canada and the US. It does not accommodate domestic shipping rates." That's a
 // permanent limitation of their API, not a build choice — a domestic or non-LTL request simply
 // has no rate to offer, never a fabricated estimate standing in for one.
+// Limits of Polaris's Rates API (Nov 2026).
+const MAX_WEIGHT_LB = 7200;
+const MAX_SKIDS = 4;
+
 class PolarisAdapter extends CarrierAdapter {
   get id() { return 'polaris'; }
   get name() { return 'Polaris'; }
@@ -17,9 +21,25 @@ class PolarisAdapter extends CarrierAdapter {
 
   // ─── getRates ─────────────────────────────────────────────────
 
-  // Polaris's rate API is used for cross-border lanes only.
+  // Polaris's rate API (after their Nov 2026 upgrade) only quotes cross-border lanes, up to
+  // 7,200 lb and 4 skids, with one freight class per request. Anything else gets no quote, so
+  // it isn't asked.
   canQuote(params) {
-    return detectScope(params.origin?.country, params.destination?.country) === 'xb';
+    if (detectScope(params.origin?.country, params.destination?.country) !== 'xb') return false;
+    if (Number(params.weight) > MAX_WEIGHT_LB) return false;
+    if (this._skids(params).length > MAX_SKIDS) return false;
+    const classes = new Set((params.lineItems || []).map(i => i.freightClass).filter(Boolean));
+    return classes.size <= 1;
+  }
+
+  // One entry per skid, from the line items (or the quote's single set of dimensions).
+  // Polaris defaults a missing size to 48 x 48 x 48 in.
+  _skids(params) {
+    if (params.lineItems?.length) return expandUnits(params.lineItems);
+    const d = params.dimensions || {};
+    return Array.from({ length: params.pieces || 1 }, () => ({
+      length: d.length || 48, width: d.width || 48, height: d.height || 48,
+    }));
   }
 
   async getRates(params) {
@@ -38,28 +58,25 @@ class PolarisAdapter extends CarrierAdapter {
   }
 
   async _getLiveRates(params) {
-    const { origin, destination, weight, pieces, dimensions, freightClass, pickupDate, accessorials = [] } = params;
+    const { origin, destination, weight, freightClass, pickupDate, accessorials = [] } = params;
 
-    const numSkids = pieces || 1;
-    const dimL = (dimensions && dimensions.length) || 48;
-    const dimW = (dimensions && dimensions.width) || 48;
-    const dimH = (dimensions && dimensions.height) || 48;
+    // Number_of_Skids must equal the number of SkidDimensions entries, so both come from the
+    // same list. Polaris takes the total weight only, not a weight per skid.
+    const skids = this._skids(params);
 
     const body = {
       RATE_API: {
         From_PC_ZIP: origin.postalCode || origin.city,
         To_PC_ZIP: destination.postalCode || destination.city,
         Total_Weight_lbs: weight,
-        Number_of_Skids: numSkids,
+        Number_of_Skids: skids.length,
         ...(freightClass && { Class: String(freightClass) }),
         ...(pickupDate && { Pickup_Date: pickupDate }),
-        ShipInstructions: this._mapAccessorials(accessorials),
-        // Polaris needs one entry per skid ("PALLET COUNT AND NUMBER OF SKID DIMENSIONS NEED TO
-        // MATCH"). Polaris takes the total weight only, not a weight per skid.
-        SkidDimensions: (params.lineItems?.length
-          ? expandUnits(params.lineItems)
-          : Array.from({ length: numSkids }, () => ({ length: dimL, width: dimW, height: dimH })))
-          .map((u, i) => ({ Skid: i + 1, Length: Math.round(u.length), Width: Math.round(u.width), Height: Math.round(u.height) })),
+        ...(params.commodity && { Description: String(params.commodity).slice(0, 60) }),
+        ShipInstructions: this._rateInstructions(accessorials),
+        SkidDimensions: skids.map((u, i) => ({
+          Skid: i + 1, Length: Math.round(u.length), Width: Math.round(u.width), Height: Math.round(u.height),
+        })),
       },
     };
 
@@ -67,23 +84,38 @@ class PolarisAdapter extends CarrierAdapter {
     return this._parseRateResponse(data, pickupDate);
   }
 
-  _mapAccessorials(accessorials) {
-    // Only accessorials with a direct Polaris ShipInstructions field are represented — the
-    // rest (hazmat/saturday/signature) have no equivalent on this endpoint.
-    const has = (code) => accessorials.includes(code) ? 'Y' : 'N';
+  // Options Polaris can price, as the Rates API names them ("Rates API Structure & Example",
+  // Nov 2026). Inside_Pickup, Residential_Pickup, OverSizeFreight and LimitedAccess are
+  // deprecated and no longer sent; limited access is split into pickup and delivery.
+  _rateInstructions(accessorials) {
+    const has = (code) => (accessorials.includes(code) ? 'Y' : 'N');
     return {
-      Inside_Pickup: has('inside_pickup'),
-      Residential_Pickup: has('residential_pickup'),
-      Lifgate_Pickup: has('liftgate_pickup'),
+      Liftgate_Pickup: has('liftgate_pickup'),
       Inside_Delivery: has('inside_delivery'),
       Residential_Delivery: has('residential'),
-      Lifgate_Delivery: has('liftgate_delivery'),
+      Liftgate_Delivery: has('liftgate_delivery'),
       Appointment_Delivery: has('appointment'),
-      OverSizeFreight: has('oversize'),
       Do_Not_Stack: has('do_not_stack'),
       In_Bond: has('in_bond'),
       Limited_Access_Pickup: has('limited_access_pickup'),
       Limited_Access_Delivery: has('limited_access_delivery'),
+    };
+  }
+
+  // The same options as the Order API names them (PTG REST API v6.3): a _YN suffix, and
+  // Polaris's "Lifgate" spelling on this endpoint.
+  _orderInstructions(accessorials) {
+    const has = (code) => (accessorials.includes(code) ? 'Y' : 'N');
+    return {
+      Lifgate_Pickup_YN: has('liftgate_pickup'),
+      Inside_Delivery_YN: has('inside_delivery'),
+      Residential_Delivery_YN: has('residential'),
+      Lifgate_Delivery_YN: has('liftgate_delivery'),
+      Appointment_Delivery_YN: has('appointment'),
+      Do_Not_Stack_YN: has('do_not_stack'),
+      In_Bond_YN: has('in_bond'),
+      Limited_Access_Pickup_YN: has('limited_access_pickup'),
+      Limited_Access_Delivery_YN: has('limited_access_delivery'),
     };
   }
 
@@ -166,8 +198,22 @@ class PolarisAdapter extends CarrierAdapter {
 
   // ─── bookShipment ─────────────────────────────────────────────
 
+  // On Polaris's live server an order is a real pickup, so live orders stay off unless
+  // POLARIS_ORDERS=on. Rates still come from the live server; bookings go to IFF staff.
+  onlineBookingBlockedReason() {
+    const live = (process.env.POLARIS_ENVIRONMENT || '').toLowerCase() === 'production';
+    if (live && (process.env.POLARIS_ORDERS || '').toLowerCase() !== 'on') {
+      return 'Polaris: live online orders are switched off (POLARIS_ORDERS). IFF will place this order with Polaris.';
+    }
+    return null;
+  }
+
+
   async bookShipment(details) {
     if (!this.isLive) throw new Error('Polaris booking is not available (no live credentials configured)');
+    // Second guard: never send a live order while live orders are switched off.
+    const blocked = this.onlineBookingBlockedReason();
+    if (blocked) throw new Error(blocked);
     return this._liveBookShipment(details);
   }
 
@@ -178,6 +224,11 @@ class PolarisAdapter extends CarrierAdapter {
     const recipientContact = details.recipient?.contact || {};
 
     const pickupDay = details.shipDatestamp || new Date().toISOString().split('T')[0];
+    const skids = this._skids({
+      lineItems: details.lineItems,
+      pieces: details.totalPackageCount,
+      dimensions: details.dimensions,
+    });
     const { ready, close } = pickupWindow(details);
     const pickupFrom = `${pickupDay}T${ready}:00`;
     const pickupTo = `${pickupDay}T${close}:00`;
@@ -215,18 +266,19 @@ class PolarisAdapter extends CarrierAdapter {
           email: recipientContact.email || '',
         },
         // The options the customer was quoted for (minus any Polaris couldn't include).
-        ShipInstructions: this._mapAccessorials(details.accessorials || []),
+        ShipInstructions: this._orderInstructions(details.accessorials || []),
+        // The quote this order books ("WQ…"), as Polaris's own example references it.
+        ...(details.carrierQuoteRef && { TraceValues: [{ Type: 'Ref No', Value: details.carrierQuoteRef }] }),
+        // One class per shipment; every skid's dimensions (Skid_Dimension1 … up to 30).
         DetailLines: [{
           Seq: 1,
           Description: details.commodity || 'General freight',
-          Pallets: details.totalPackageCount || 1,
+          Pallets: skids.length,
           TotalWeight: details.weight?.value || 0,
           Class: details.freightClass ? String(details.freightClass) : undefined,
-          Skid_Dimension1: {
-            Length: Math.round(details.dimensions?.length || 48),
-            Width: Math.round(details.dimensions?.width || 48),
-            Height: Math.round(details.dimensions?.height || 48),
-          },
+          ...Object.fromEntries(skids.slice(0, 30).map((u, i) => [`Skid_Dimension${i + 1}`, {
+            Length: Math.round(u.length), Width: Math.round(u.width), Height: Math.round(u.height),
+          }])),
         }],
       },
     };

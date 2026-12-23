@@ -1,0 +1,12 @@
+.doc { display: grid; gap: 14px; color: var(--slate); }
+.draft { padding: 12px 14px; border: 1px solid var(--warning-line); border-left: 4px solid var(--amber-500); border-radius: var(--r-md); background: var(--warning-bg); font-size: var(--fs-sm); line-height: 1.55; color: var(--warning); }
+.updated { font-size: var(--fs-sm); color: var(--mute); }
+.intro { font-size: var(--fs-md); line-height: 1.7; color: var(--ink); }
+.part { display: grid; gap: 14px; margin-top: 10px; }
+.part h2 { font-size: 20px; font-weight: 700; letter-spacing: -.015em; color: var(--ink); padding-top: 14px; border-top: 1px solid var(--line); }
+.section h3 { font-size: var(--fs-md); font-weight: 700; color: var(--ink); margin-bottom: 4px; }
+.section p { font-size: var(--fs-base); line-height: 1.7; }
+.section p + p { margin-top: 8px; }
+.contact { margin-top: 10px; font-size: var(--fs-base); color: var(--ink); }
+.compact .intro { font-size: var(--fs-base); }
+.compact .part h2 { font-size: 17px; }

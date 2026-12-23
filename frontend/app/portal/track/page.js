@@ -5,31 +5,6 @@ import { fetchAPI } from '@/lib/api';
 import s from './page.module.css';
 import { FEDEX_DISCLAIMER, FEDEX_DISCLAIMER_STYLE } from '@/lib/fedexCompliance';
 
-const MOCK_SHIPMENTS = {
-  '1Z999AA1234567890': { carrier: 'FedEx Freight', route: 'Toronto, ON → Chicago, IL', delivery: 'May 24, 2026', service: 'Freight Economy', weight: '500 lbs', pieces: '2 pallets', status: 'delivered', events: [
-    { event: 'Delivered', location: 'Chicago, IL', time: 'May 24, 2026 at 10:42 AM', done: true, active: false },
-    { event: 'Out for delivery', location: 'Chicago, IL', time: 'May 24, 2026 at 7:15 AM', done: true, active: false },
-    { event: 'Arrived at destination facility', location: 'Chicago, IL', time: 'May 23, 2026 at 11:30 PM', done: true, active: false },
-    { event: 'In transit', location: 'Indianapolis, IN', time: 'May 23, 2026 at 3:20 PM', done: true, active: false },
-    { event: 'Departed origin facility', location: 'Toronto, ON', time: 'May 20, 2026 at 6:00 PM', done: true, active: false },
-    { event: 'Picked up', location: 'Toronto, ON', time: 'May 20, 2026 at 2:30 PM', done: true, active: false },
-  ]},
-  '1Z888BB9876543210': { carrier: 'Day & Ross', route: 'Mississauga, ON → Detroit, MI', delivery: 'May 26, 2026', service: 'Freight Priority', weight: '180 lbs', pieces: '3 boxes', status: 'transit', events: [
-    { event: 'Delivered', location: 'Detroit, MI', time: 'Estimated May 26, 2026', done: false, active: false },
-    { event: 'In transit', location: 'Windsor, ON', time: 'May 25, 2026 at 4:45 AM', done: false, active: true },
-    { event: 'Departed origin facility', location: 'Mississauga, ON', time: 'May 22, 2026 at 8:00 PM', done: true, active: false },
-    { event: 'Picked up', location: 'Mississauga, ON', time: 'May 22, 2026 at 3:15 PM', done: true, active: false },
-  ]},
-  'MAN-2026-00481': { carrier: 'Manitoulin Transport', route: 'Toronto, ON → Montreal, QC', delivery: 'May 27, 2026', service: 'Standard LTL', weight: '240 lbs', pieces: '2 boxes', status: 'transit', events: [
-    { event: 'Delivered', location: 'Montreal, QC', time: 'Estimated May 27, 2026', done: false, active: false },
-    { event: 'In transit', location: 'Kingston, ON', time: 'May 25, 2026 at 9:10 AM', done: false, active: true },
-    { event: 'Picked up', location: 'Toronto, ON', time: 'May 23, 2026 at 11:00 AM', done: true, active: false },
-  ]},
-  'POL-2026-00192': { carrier: 'Polaris Transport', route: 'Brampton, ON → Ottawa, ON', delivery: 'May 27, 2026', service: 'Ground', weight: '45 lbs', pieces: '1 box', status: 'pending', events: [
-    { event: 'Delivered', location: 'Ottawa, ON', time: 'Estimated May 27, 2026', done: false, active: false },
-    { event: 'Awaiting pickup', location: 'Brampton, ON', time: 'May 25, 2026', done: false, active: true },
-  ]},
-};
 
 export default function TrackPage() {
   return (
@@ -59,16 +34,14 @@ function TrackPageInner() {
     setNotFound(false);
     setResult(null);
 
-    // Try API first
     try {
       const data = await fetchAPI(`/api/tracking/${encodeURIComponent(val)}`);
       if (data) { setResult(data); return; }
-    } catch {}
-
-    // Fallback to mock
-    const mock = MOCK_SHIPMENTS[val];
-    if (mock) { setResult(mock); }
-    else { setNotFound(true); }
+      setNotFound('missing');
+    } catch (err) {
+      // 404: no such shipment. Anything else (API down, network): say so rather than guess.
+      setNotFound(err?.error?.code === 'NOT_FOUND' || /not found/i.test(err?.error?.message || '') ? 'missing' : 'unavailable');
+    }
   }
 
   function getStatusClass(status) {
@@ -102,7 +75,9 @@ function TrackPageInner() {
       {notFound && (
         <div className="section-card">
           <div className={s.emptyTrack}>
-            <p>No shipment matches &ldquo;{trackingNumber}&rdquo;. Check the number and try again.</p>
+            <p>{notFound === 'unavailable'
+              ? 'Tracking is unavailable right now. Please try again in a moment, or call us at 416 798 4151.'
+              : <>No shipment matches &ldquo;{trackingNumber}&rdquo;. Check the number and try again.</>}</p>
           </div>
         </div>
       )}

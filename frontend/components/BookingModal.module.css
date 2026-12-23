@@ -176,3 +176,18 @@
   .actionsTotal { width: 100%; }
   .btnCancel, .btnConfirm { flex: 1; }
 }
+
+/* Pay-per-booking customers: the payment link notice */
+.payLink {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  background: var(--petrol-50);
+  border: 1px solid var(--petrol-100);
+  border-left: 3px solid var(--petrol-600);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--slate);
+}
+.payLink b { font-weight: 600; color: var(--ink); }

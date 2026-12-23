@@ -1,34 +1,33 @@
 /* ==========================================================================
    IFF Cargo design system
-   Petrol (from the logo) for structure and primary actions, IFF amber as a
-   sparing highlight, warm neutrals for the page, semantic colours only where
-   they carry meaning. Inter for UI, Plex Mono for reference numbers.
-   4px controls / 6px panels, borders instead of shadows.
+   The logo's navy (#0C3D5C globe, #1C3C5A lettering) for dark surfaces and actions, IFF amber as a sparing highlight, cool neutrals for the page,
+   semantic colours only where they carry meaning. Inter throughout (tabular
+   figures for numbers). 6px controls / 10px panels / 16px feature cards.
    ========================================================================== */
 
 :root {
-  /* Brand */
-  --petrol: #0c3d5c;
-  --petrol-900: #0b2230;
-  --petrol-800: #12303f;
-  --petrol-700: #082c43;
-  --petrol-600: #155a85;
-  --petrol-100: #d7e5ef;
-  --petrol-50: #eaf2f8;
+  /* Brand (token names kept from the original "petrol" palette) */
+  --petrol: #1c3c5a;      /* the logo's navy (IFF lettering): primary actions, links */
+  --petrol-900: #142a47;  /* navy for dark surfaces: hero, footer, sidebar */
+  --petrol-800: #1a3354;
+  --petrol-700: #142a47;  /* primary hover */
+  --petrol-600: #34618f;  /* focus, accents */
+  --petrol-100: #d7e0ec;
+  --petrol-50: #eff3f8;
 
   /* Highlight: IFF amber. Marks and fills only; never text on white. */
   --amber-500: #f0a500;
   --amber-100: #fdf0d2;
 
-  /* Neutrals */
-  --ink: #13202b;
-  --slate: #3b4855;
-  --mute: #5f6b77;
-  --line: #d9d6cf;
-  --line-soft: #e8e5df;
-  --line-strong: #bdb7ac; /* form field borders */
-  --canvas: #efece6;
-  --sunken: #f6f4f0;
+  /* Neutrals (cool) */
+  --ink: #0f1c2b;
+  --slate: #3c4a5c;
+  --mute: #627187;
+  --line: #e1e6ed;
+  --line-soft: #edf0f4;
+  --line-strong: #c6cfdb; /* form field borders */
+  --canvas: #f4f6f9;
+  --sunken: #f8fafc;
   --surface: #ffffff;
 
   /* Semantic */
@@ -44,7 +43,7 @@
 
   /* Type */
   --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  --font-mono: var(--font-sans); /* one typeface everywhere; references use tabular figures */
   --fs-xs: 12px;
   --fs-sm: 13px;
   --fs-base: 14px;
@@ -53,16 +52,18 @@
   --fs-xl: 24px;
 
   /* Geometry */
-  --r-sm: 4px;
-  --r-md: 6px;
+  --r-sm: 3px;
+  --r-md: 3px;
+  --r-lg: 3px;
   --h-sm: 30px;
-  --h-md: 36px;
+  --h-md: 38px;
   --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 20px; --s-6: 24px; --s-8: 32px;
-  --shadow-pop: 0 0 0 1px rgba(23, 34, 45, .08), 0 8px 24px rgba(12, 61, 92, .12);
-  --focus: 0 0 0 2px var(--surface), 0 0 0 4px rgba(21, 90, 133, .45);
+  --shadow-soft: 0 1px 2px rgba(15, 28, 43, .04), 0 4px 16px rgba(15, 28, 43, .05);
+  --shadow-pop: 0 0 0 1px rgba(15, 28, 43, .06), 0 12px 32px rgba(12, 61, 92, .14);
+  --focus: 0 0 0 2px var(--surface), 0 0 0 4px rgba(46, 95, 136, .5);
   --sidebar-w: 232px;
   --sidebar-w-collapsed: 56px;
-  --topbar-h: 48px;
+  --topbar-h: 52px;
 
   /* Legacy names used across page stylesheets, mapped onto the system */
   --navy: var(--petrol);
@@ -92,7 +93,7 @@
   --shadow-md: none;
   --shadow-lg: var(--shadow-pop);
   --radius: var(--r-md);
-  --radius-lg: var(--r-md);
+  --radius-lg: var(--r-lg);
 }
 
 /* ---------- Base ---------- */
@@ -113,11 +114,13 @@ h1, h2, h3, h4 { font-weight: 600; letter-spacing: -.005em; }
 strong, b { font-weight: 600; }
 :focus-visible { outline: none; box-shadow: var(--focus); }
 ::selection { background: var(--petrol-100); }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Numbers that get compared: money, weights, counts */
 .num, td, .tnum { font-variant-numeric: tabular-nums; }
 /* Reference numbers: bookings, quotes, tracking, invoices */
-.ref, code { font-family: var(--font-mono); font-size: .92em; letter-spacing: 0; }
+.ref, code { font-family: var(--font-sans); font-variant-numeric: tabular-nums; font-weight: 500; letter-spacing: .01em; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -146,7 +149,7 @@ strong, b { font-weight: 600; }
 }
 .field input::placeholder, .field textarea::placeholder { color: var(--mute); }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: #9d978b; }
-.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--petrol-600); box-shadow: 0 0 0 3px rgba(21, 90, 133, .14); }
+.field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--petrol-600); box-shadow: 0 0 0 3px rgba(46, 95, 136, .14); }
 .field input:disabled, .field select:disabled, .field textarea:disabled { background: var(--sunken); color: var(--mute); cursor: not-allowed; }
 .field input[aria-invalid='true'], .field .invalid { border-color: var(--danger); }
 .field textarea { height: auto; min-height: 76px; padding: 8px 10px; resize: vertical; line-height: 1.45; }
