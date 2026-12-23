@@ -38,6 +38,13 @@ module.exports = {
       accountNumber: process.env.DHL_ACCOUNT_NUMBER,
       importAccountNumber: process.env.DHL_IMPORT_ACCOUNT,
     },
+    purolator: {
+      key: process.env.PUROLATOR_KEY,
+      password: process.env.PUROLATOR_PASSWORD,
+      activationKey: process.env.PUROLATOR_ACTIVATION_KEY,
+      account: process.env.PUROLATOR_ACCOUNT, // billing account the shipments are charged to
+      environment: process.env.PUROLATOR_ENVIRONMENT || 'development', // 'development' or 'production'
+    },
     csa: {
       username: process.env.CSA_USERNAME,
       password: process.env.CSA_PASSWORD,

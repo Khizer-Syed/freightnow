@@ -28,6 +28,10 @@ const guestQuoteRequestSchema = new Schema({
   hazardous: { type: Boolean, default: false },
   notes: String,
   source: String, // e.g. 'home' — where the request started
+  // Consent given on the form: terms (required) and marketing emails (optional, CASL)
+  termsAcceptedAt: Date,
+  marketingOptIn: { type: Boolean, default: false },
+  consentIp: String,
   // Staff handling: new → contacted → quoted (price sent) → closed, or declined.
   status: { type: String, enum: ['new', 'contacted', 'quoted', 'declined', 'closed'], default: 'new' },
   // Price sent to the customer (kept for tracking; re-pricing overwrites it and is logged).

@@ -1,0 +1,29 @@
+.page { min-height: 100vh; background: var(--canvas); }
+.banner {
+  color: #fff;
+  background:
+    radial-gradient(60% 120% at 90% 0%, rgba(52, 97, 143, .55) 0%, rgba(52, 97, 143, 0) 60%),
+    var(--petrol-900);
+}
+/* Photo banner: the picture under a left-to-right fade so the text stays readable */
+.bannerPhoto {
+  background:
+    linear-gradient(90deg, rgba(8, 29, 43, .9), rgba(12, 36, 53, .68) 55%, rgba(12, 36, 53, .35)),
+    var(--banner-img) center / cover no-repeat,
+    var(--petrol-900);
+}
+.bannerPhoto h1, .bannerPhoto .intro { text-shadow: 0 1px 8px rgba(8, 29, 43, .45); }
+.inner { max-width: 880px; margin: 0 auto; padding: 48px 32px 88px; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 22px; font-size: var(--fs-sm); color: rgba(255, 255, 255, .6); }
+.crumbs a { color: rgba(255, 255, 255, .8); }
+.crumbs a:hover { color: #fff; text-decoration: underline; text-underline-offset: 3px; }
+.crumbs span span[aria-hidden] { margin-right: 6px; }
+.kicker { font-size: var(--fs-sm); font-weight: 600; color: var(--amber-500); margin-bottom: 10px; }
+.banner h1 { font-size: clamp(32px, 4.4vw, 52px); font-weight: 700; letter-spacing: -.03em; line-height: 1.06; margin-bottom: 14px; }
+.intro { max-width: 62ch; font-size: 18px; line-height: 1.6; color: rgba(255, 255, 255, .82); }
+.main { position: relative; max-width: 880px; margin: -56px auto 0; padding: 0 32px 88px; }
+.inner.wide, .main.wide { max-width: 1264px; }
+@media (max-width: 640px) {
+  .inner { padding: 32px 16px 76px; }
+  .main { padding: 0 16px 56px; }
+}

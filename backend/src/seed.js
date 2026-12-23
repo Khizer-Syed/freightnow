@@ -36,6 +36,7 @@ async function main() {
     { carrierId: 'dhl', name: 'DHL Express', shipmentTypes: ['envelope', 'parcel'], credentialsRef: 'env:DHL_USERNAME' },
     { carrierId: 'csa', name: 'CSA Transportation', shipmentTypes: ['ltl'], credentialsRef: 'env:CSA_USERNAME' },
     { carrierId: 'estes', name: 'Estes Express', shipmentTypes: ['ltl'], credentialsRef: 'env:ESTES_API_KEY' },
+    { carrierId: 'purolator', name: 'Purolator', shipmentTypes: ['envelope', 'parcel'], credentialsRef: 'env:PUROLATOR_KEY' },
   ];
   for (const c of carrierDefs) {
     await Carrier.create({ enabled: true, providesLiveRates: false, ...c });
@@ -200,7 +201,7 @@ async function main() {
   const { booking: xpoBooking } = await bookingService.createBooking(user._id.toString(), {
     quoteId: xpoQuote._id.toString(),
     quoteRateId: xpoRate._id.toString(),
-  }, { carrierBooking: false }); // demo data: never send a BOL to XPO
+  }, { carrierBooking: false, takePayment: false }); // demo data: no BOL to XPO, no card charge
 
   await createHistoricalFixture('0008', '0007', { tracking: 'IFF-2026-00007', carrier: 'fedex', carrierName: 'FedEx', service: 'Express Saver', type: 'envelope', origCity: 'Toronto', origPostal: 'M5V3A8', origCountry: 'CA', destCity: 'Ottawa', destPostal: 'K1A0A9', destCountry: 'CA', weight: 0.5, pieces: 1, baseRate: 22.50, displayRate: 38.25, status: 'delivered', estDelivery: '2026-07-02', actualDelivery: '2026-07-02' });
 

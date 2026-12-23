@@ -1,236 +1,78 @@
-.wrapper {
+/* Sign-in hand-off screens (Auth0 hosts the actual sign-in form) */
+.page {
   min-height: 100vh;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  background:
+    radial-gradient(60% 80% at 85% 0%, rgba(46, 95, 136, .5) 0%, rgba(46, 95, 136, 0) 60%),
+    var(--petrol-900);
 }
-
-.left {
-  background: linear-gradient(135deg, var(--navy-dark), var(--navy));
+.screen {
+  min-height: calc(100vh - 76px);
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  padding: 48px;
-  position: relative;
-  overflow: hidden;
-}
-
-.left::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none'%3E%3Cg fill='%23ffffff' fill-opacity='0.03'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
-}
-
-.leftLogo {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  position: relative;
-  z-index: 1;
-}
-
-.leftLogo img {
-  height: 44px;
-  width: auto;
-  filter: brightness(0) invert(1);
-}
-
-.backHome {
-  font-family: var(--display);
-  font-size: 12px;
-  color: rgba(255,255,255,.45);
-  text-decoration: none;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  transition: color .15s;
-}
-
-.backHome:hover {
-  color: var(--white);
-}
-
-.leftContent {
-  position: relative;
-  z-index: 1;
-}
-
-.leftContent h2 {
-  font-family: var(--display);
-  font-size: 36px;
-  font-weight: 800;
-  color: var(--white);
-  line-height: 1.15;
-  letter-spacing: -.02em;
-  margin-bottom: 16px;
-}
-
-.leftContent h2 span {
-  color: var(--accent);
-}
-
-.leftContent p {
-  font-size: 15px;
-  color: rgba(255,255,255,.6);
-  line-height: 1.7;
-  max-width: 380px;
-}
-
-.features {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  margin-top: 32px;
-  position: relative;
-  z-index: 1;
-}
-
-.feature {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  font-size: 14px;
-  color: rgba(255,255,255,.75);
-}
-
-.featureCheck {
-  width: 22px;
-  height: 22px;
-  background: rgba(240,165,0,.2);
-  border: 1px solid rgba(240,165,0,.3);
-  border-radius: 6px;
-  display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 11px;
-  font-weight: 700;
-  color: var(--accent);
-  flex-shrink: 0;
+  gap: 24px;
+  padding: 24px 16px;
 }
 
-.leftBottom {
-  font-size: 12px;
-  color: rgba(255,255,255,.3);
-  position: relative;
-  z-index: 1;
-}
+.logo { height: 28px; width: auto; }
 
-.right {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 48px;
-}
-
-.authBox {
+.panel {
   width: 100%;
-  max-width: 420px;
-}
-
-.authBox h1 {
-  font-family: var(--display);
-  font-size: 28px;
-  font-weight: 800;
-  color: var(--navy);
-  margin-bottom: 6px;
-  letter-spacing: -.02em;
-}
-
-.authBox > p {
-  font-size: 14px;
-  color: var(--text3);
-  margin-bottom: 36px;
-}
-
-.fieldFooter {
-  display: flex;
-  justify-content: flex-end;
-  margin-top: -10px;
-  margin-bottom: 18px;
-}
-
-.fieldFooter a {
-  font-size: 12px;
-  color: var(--navy);
-  text-decoration: none;
-  font-weight: 500;
-}
-
-.btnAuth {
-  width: 100%;
-  height: 48px;
-  background: var(--navy);
-  border: none;
-  border-radius: var(--radius);
-  font-family: var(--display);
-  font-size: 15px;
-  font-weight: 700;
-  color: var(--white);
-  cursor: pointer;
-  transition: all .2s;
-  margin-top: 4px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-}
-
-.btnAuth:hover {
-  background: var(--navy-dark);
-  transform: translateY(-1px);
-  box-shadow: 0 4px 16px rgba(27,58,92,.25);
-}
-
-.btnAuth:disabled {
-  opacity: .5;
-  cursor: not-allowed;
-  transform: none;
-  box-shadow: none;
-}
-
-.authSwitch {
+  max-width: 440px;
+  padding: 36px 32px;
+  background: var(--surface);
+  border-radius: 3px;
+  box-shadow: 0 30px 60px rgba(3, 20, 33, .35);
   text-align: center;
-  font-size: 13px;
-  color: var(--text3);
-  margin-top: 24px;
 }
-
-.authSwitch a {
-  color: var(--navy);
-  font-weight: 600;
-  text-decoration: none;
+.spinner {
+  display: block;
+  width: 36px;
+  height: 36px;
+  margin: 0 auto 18px;
+  border: 3px solid var(--petrol-100);
+  border-top-color: var(--petrol);
+  border-radius: 50%;
+  animation: spin .8s linear infinite;
 }
+@keyframes spin { to { transform: rotate(360deg); } }
 
-.authSwitch a:hover {
-  text-decoration: underline;
-}
-
+.title { font-size: 22px; font-weight: 700; letter-spacing: -.02em; color: var(--ink); margin-bottom: 8px; }
+.text { font-size: var(--fs-base); line-height: 1.55; color: var(--slate); margin-bottom: 12px; }
 .error {
-  background: var(--red-light);
-  color: var(--red);
-  font-size: 13px;
-  padding: 10px 14px;
-  border-radius: 8px;
   margin-bottom: 16px;
+  padding: 8px 10px;
+  background: var(--danger-bg);
+  border: 1px solid var(--danger-line);
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+  color: #7a1913;
 }
 
-.success {
-  background: var(--green-light);
-  color: var(--green);
-  font-size: 13px;
-  padding: 10px 14px;
-  border-radius: 8px;
-  margin-bottom: 16px;
-}
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 18px; margin-top: 24px; }
 
-.otpInput {
-  font-family: var(--mono);
-  font-size: 22px;
-  letter-spacing: .4em;
-  text-align: center;
+.btnPrimary {
+  height: 44px;
+  padding: 0 22px;
+  background: var(--petrol);
+  border: 1px solid var(--petrol);
+  border-radius: 3px;
+  font-size: var(--fs-base);
+  font-weight: 500;
+  color: #fff;
+  cursor: pointer;
 }
+.btnPrimary:hover { background: var(--petrol-700); }
 
-@media (max-width: 768px) {
-  .wrapper { grid-template-columns: 1fr; }
-  .left { display: none; }
+.linkBtn {
+  padding: 0;
+  background: none;
+  border: 0;
+  font-size: var(--fs-base);
+  color: var(--petrol-600);
+  cursor: pointer;
 }
+.linkBtn:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+.status { font-size: var(--fs-base); color: var(--mute); }

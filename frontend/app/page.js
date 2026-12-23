@@ -2,173 +2,271 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import s from './page.module.css';
+import { API_URL } from '@/lib/api';
+import SiteHeader from '@/components/site/SiteHeader';
+import SiteFooter from '@/components/site/SiteFooter';
+import ServiceModal from '@/components/site/ServiceModal';
+import { SERVICES } from '@/components/site/services';
+import HowItWorks from '@/components/site/HowItWorks';
+import QuoteStarter from '@/components/site/QuoteStarter';
+import ConsentChecks from '@/components/site/ConsentChecks';
+import { ICONS } from '@/components/site/icons';
 
-const QUICK_TYPES = [
-  { value: 'envelope', label: 'Envelope' },
-  { value: 'parcel', label: 'Parcel' },
-  { value: 'freight', label: 'Freight' },
+// What the platform does, in the order a shipment goes through it.
+const PLATFORM = ['Live rates', 'Booking and payment', 'Labels and pickups', 'Tracking'];
+
+// About IFF + what an account gives you (formerly two separate sections).
+const REASONS = [
+  { icon: 'bars', title: 'Live rates from leading carriers', text: 'Compare FedEx, Purolator, XPO, Day & Ross, Polaris and more on one screen, and book the one that fits.' },
+  { icon: 'doc', title: 'Book, pay and print labels online', text: 'Quote, book, pay securely and print labels and bills of lading yourself, at any hour.' },
+  { icon: 'clock', title: 'Every shipment in one dashboard', text: 'Track courier parcels and freight together, with your invoices and claims in the same place.' },
+  { icon: 'team', title: 'A team behind every shipment', text: 'Our Toronto staff handle complex freight, customs and anything that needs a person, Monday to Friday.' },
 ];
 
-export default function HomePage() {
-  // Quote card: signing up gives instant rates; "continue as guest" sends what was typed to the
-  // guest request form so IFF staff can contact the visitor with a price.
-  const [quick, setQuick] = useState({ type: 'envelope', from: '', to: '', weight: '', date: '' });
-  const setQ = field => e => setQuick(q => ({ ...q, [field]: e.target.value }));
-  const guestHref = `/quote-request?${new URLSearchParams(Object.entries(quick).filter(([, v]) => v)).toString()}`;
+// Answers drawn from how the portal actually works.
+const FAQ = [
+  { q: 'What can I ship with IFF?',
+    a: 'Envelopes, parcels, LTL pallets, full truckloads, air and ocean freight, plus customs clearance, cargo insurance and container drayage. We ship within Canada, across the border to the US, and worldwide.' },
+  { q: 'Which shipments get instant rates?',
+    a: 'Envelopes, parcels and LTL freight are priced instantly: the portal compares live rates from our carriers and you book the one you want. Full truckload, air and ocean shipments are priced by our team, who reply with a quote.' },
+  { q: 'Do I need an account to get a quote?',
+    a: 'No. You can send a quote request as a guest and our team will contact you with a price. A free account gives you instant rates, online booking, labels and tracking.' },
+  { q: 'How do I pay?',
+    a: 'When you book, you get a secure payment link and pay by card or bank transfer within 24 hours; the carrier is booked as soon as payment arrives. Approved business accounts can be invoiced monthly instead.' },
+  { q: 'Can you pick up from my location?',
+    a: 'Yes. Choose a pickup date and a time window of at least three hours when you book, and the carrier collects from your door.' },
+  { q: 'How do I track my shipment?',
+    a: 'Enter your tracking number on the Track a shipment page, no sign-in needed. With an account, every shipment and its status is listed in your dashboard.' },
+];
+
+const CONTACT_SERVICES = [
+  ['courier', 'Courier or small package'], ['ltl', 'LTL freight'], ['ftl', 'FTL trucking'], ['air', 'Air freight'],
+  ['ocean_lcl', 'Ocean freight (LCL)'], ['ocean_fcl', 'Ocean freight (FCL)'], ['customs', 'Customs clearance'],
+  ['insurance', 'Cargo insurance'], ['drayage', 'Drayage'], ['other', 'Other'],
+];
+
+const EMPTY_MSG = { firstName: '', lastName: '', email: '', phone: '', service: '', message: '', website: '', acceptTerms: false, marketingOptIn: false };
+
+function ContactForm() {
+  const [msg, setMsg] = useState(EMPTY_MSG);
+  const [state, setState] = useState({ sending: false, sent: null, error: '' });
+  const set = field => e => setMsg(m => ({ ...m, [field]: e.target.value }));
+
+  async function submit(e) {
+    e.preventDefault();
+    setState({ sending: true, sent: null, error: '' });
+    try {
+      const res = await fetch(`${API_URL}/api/contact`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(Object.fromEntries(Object.entries(msg).filter(([, v]) => (typeof v === 'string' ? v.trim() : v !== undefined)))),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        const detail = data.error?.details?.[0]?.message;
+        throw new Error(detail || data.error?.message || 'Your message could not be sent.');
+      }
+      setState({ sending: false, sent: msg.firstName, error: '' });
+      setMsg(EMPTY_MSG);
+    } catch (err) {
+      const offline = err instanceof TypeError;
+      setState({ sending: false, sent: null, error: offline ? 'Your message could not be sent. Please call us at 416 798 4151 or email info@iffcargo.com.' : err.message });
+    }
+  }
+
+  if (state.sent) {
+    return (
+      <div className={s.contactForm} role="status">
+        <h3 className={s.formTitle}>Message sent</h3>
+        <p className={s.formDone}>Thanks, {state.sent}. Someone from IFF will get back to you soon.</p>
+        <button type="button" className={s.btnSecondary} onClick={() => setState({ sending: false, sent: null, error: '' })}>Send another message</button>
+      </div>
+    );
+  }
 
   return (
-    <>
-      {/* NAV */}
-      <nav className={s.nav}>
-        <div className={s.navInner}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '20px' }}>
-            <Link href="/" className={s.navLogo}><img src="/logo.svg" alt="IFF" style={{ height: '44px', width: 'auto' }} /></Link>
-            <div className={s.navBrand}>International<br />Freight Forwarders</div>
-          </div>
-          <div className={s.navLinks}>
-            <a href="#services">Services</a>
-            <a href="#why">About</a>
-            <a href="#portal">Ship Online</a>
-            <a href="#contact">Contact</a>
-          </div>
-          <div className={s.navCta}>
-            <Link href="/login" className={s.btnOutline}>Sign in</Link>
-            <Link href="/register" className={s.btnPrimary}>Get a quote</Link>
-          </div>
-        </div>
-      </nav>
+    <form className={s.contactForm} onSubmit={submit}>
+      <h3 className={s.formTitle}>Send us a message</h3>
+      <div className={s.formGrid}>
+        <div className={s.formField}><label htmlFor="cf-first">First name</label><input id="cf-first" required autoComplete="given-name" value={msg.firstName} onChange={set('firstName')} /></div>
+        <div className={s.formField}><label htmlFor="cf-last">Last name</label><input id="cf-last" autoComplete="family-name" value={msg.lastName} onChange={set('lastName')} /></div>
+      </div>
+      <div className={s.formGrid}>
+        <div className={s.formField}><label htmlFor="cf-email">Email</label><input id="cf-email" type="email" required autoComplete="email" value={msg.email} onChange={set('email')} /></div>
+        <div className={s.formField}><label htmlFor="cf-phone">Phone <span className={s.optional}>(optional)</span></label><input id="cf-phone" type="tel" autoComplete="tel" value={msg.phone} onChange={set('phone')} /></div>
+      </div>
+      <div className={s.formField}>
+        <label htmlFor="cf-service">Service needed</label>
+        <select id="cf-service" value={msg.service} onChange={set('service')}>
+          <option value="">Select a service</option>
+          {CONTACT_SERVICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </div>
+      <div className={s.formField}>
+        <label htmlFor="cf-message">Message</label>
+        <textarea id="cf-message" rows={4} required maxLength={3000} placeholder="Tell us about your shipment or ask us anything" value={msg.message} onChange={set('message')} />
+      </div>
+      <ConsentChecks idPrefix="cf" terms={msg.acceptTerms} marketing={msg.marketingOptIn}
+        onTerms={v => setMsg(m => ({ ...m, acceptTerms: v }))} onMarketing={v => setMsg(m => ({ ...m, marketingOptIn: v }))} />
+      {/* Honeypot: hidden from people, filled in by bots */}
+      <div className={s.hp} aria-hidden="true"><label htmlFor="cf-website">Website</label><input id="cf-website" tabIndex={-1} autoComplete="off" value={msg.website} onChange={set('website')} /></div>
+      {state.error && <div className={s.formError} role="alert">{state.error}</div>}
+      <button type="submit" className={s.btnSubmit} disabled={state.sending}>{state.sending ? 'Sending…' : 'Send message'}</button>
+    </form>
+  );
+}
 
-      {/* HERO */}
-      <section className={s.hero}>
-        <div className={s.heroInner}>
-          <div>
-            <div className={s.heroBadge}>Trusted Since 1993 &middot; Over 30 Years of Experience</div>
-            <h1>Every Shipment.<br />Every <span>Destination.</span><br />Every Time.</h1>
-            <p className={s.heroSub}>From a single envelope to full truckloads, IFF delivers end-to-end freight solutions across Canada, the US, and worldwide — with real-time rates and instant booking online.</p>
-            <div className={s.heroActions}>
-              <Link href="/register" className={s.btnHeroPrimary}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
-                Sign up to get instant quotes
-              </Link>
-              <a href="#services" className={s.btnHeroOutline}>Our services</a>
+export default function HomePage() {
+  const [openService, setOpenService] = useState(null);
+
+  return (
+    <div className={s.page}>
+      <SiteHeader flat />
+
+      <main>
+        <section className={s.hero}>
+          <div className={s.heroInner}>
+            <div className={s.heroCopy}>
+              <p className={s.heroKicker}>Trusted Freight Expertise Since 1993</p>
+              <h1>Move freight globally,<br />with local expertise.</h1>
+              <p className={s.heroSub}>One platform for quotes, bookings, payments and tracking, from a single envelope to a full truckload, with a Toronto team behind every shipment.</p>
+              <ul className={s.platform} aria-label="What the platform covers">
+                {PLATFORM.map(p => <li key={p}>{ICONS.check}{p}</li>)}
+              </ul>
             </div>
-            <p className={s.heroGuest}>No account? <Link href="/quote-request">Request a quote as a guest</Link> and our team will contact you.</p>
-            <div className={s.heroStats}>
-              <div><div className={s.statNum}>30+</div><div className={s.statLabel}>Years in business</div></div>
-              <div><div className={s.statNum}>5+</div><div className={s.statLabel}>Carrier partners</div></div>
-              <div><div className={s.statNum}>24/7</div><div className={s.statLabel}>Online booking</div></div>
-            </div>
+
           </div>
 
-          <div className={s.heroCard}>
-            <div className={s.heroCardTitle}>Get an instant quote</div>
-            <div className={s.heroCardSub}>Compare rates across all carriers in seconds</div>
-            <div className={s.quickTypeTabs} role="radiogroup" aria-label="Shipment type">
-              {QUICK_TYPES.map(t => (
-                <button key={t.value} type="button" role="radio" aria-checked={quick.type === t.value}
-                  className={`${s.qtTab} ${quick.type === t.value ? s.qtTabActive : ''}`}
-                  onClick={() => setQuick(q => ({ ...q, type: t.value }))}>{t.label}</button>
+          <QuoteStarter />
+
+          {/* IFF's figures along the bottom of the photo */}
+          <div className={s.routeWrap}>
+            <ol className={s.routeLine} aria-label="IFF at a glance">
+              <li><strong>1993</strong><span>Founded in Toronto</span></li>
+              <li><strong>30+</strong><span>Years in freight</span></li>
+              <li><strong>150+</strong><span>Carrier partners</span></li>
+              <li><strong>24/7</strong><span>Online quoting and booking</span></li>
+            </ol>
+          </div>
+        </section>
+
+        {/* Services: tiles lift on hover; "Learn more" opens the details */}
+        <section className={`${s.section} ${s.sectionMuted}`} id="services">
+          <div className={s.container}>
+            <div className={s.sectionHead}>
+              <h2 className={s.sectionTitle}>Shipping for every kind of cargo</h2>
+              <p className={s.sectionSub}>Instant online rates for courier and LTL; our team prices air, ocean, truckload and customs work. Open any service for what it includes and how to measure your shipment.</p>
+            </div>
+            <div className={s.serviceGrid}>
+              {SERVICES.map(sv => (
+                <button key={sv.id} type="button" className={s.serviceTile} onClick={() => setOpenService(sv)} aria-haspopup="dialog">
+                  <span className={s.serviceIcon}>{ICONS[sv.icon]}</span>
+                  <span className={`${s.serviceTag} ${sv.instant ? s.serviceTagInstant : ''}`}>
+                    {sv.instant ? 'Instant online rates' : 'Priced by IFF'}
+                  </span>
+                  <h3>{sv.title}</h3>
+                  <p>{sv.summary}</p>
+                  <span className={s.learnMore}>Learn more {ICONS.arrow}</span>
+                </button>
               ))}
             </div>
-            <div className={s.quickGrid}>
-              <div className={s.quickField}><label htmlFor="qc-from">From</label><input id="qc-from" placeholder="City or postal code" value={quick.from} onChange={setQ('from')} /></div>
-              <div className={s.quickField}><label htmlFor="qc-to">To</label><input id="qc-to" placeholder="City or postal code" value={quick.to} onChange={setQ('to')} /></div>
-            </div>
-            <div className={s.quickGrid}>
-              <div className={s.quickField}><label htmlFor="qc-weight">Weight per item (lbs)</label><input id="qc-weight" type="number" min="0" value={quick.weight} onChange={setQ('weight')} /></div>
-              <div className={s.quickField}><label htmlFor="qc-date">Pickup date</label><input id="qc-date" type="date" value={quick.date} onChange={setQ('date')} /></div>
-            </div>
-            <Link href="/register" className={s.btnGetQuote}>Sign up for instant rates &rarr;</Link>
-            <div className={s.cardNote}>Free account &middot; Instant rates from all carriers</div>
-            <div className={s.orDivider}><span>or</span></div>
-            <Link href={guestHref} className={s.btnGuest}>Continue as guest and get a quote from our team</Link>
-            <div className={s.cardNote}>We&apos;ll contact you with a price. No account needed.</div>
           </div>
-        </div>
-      </section>
+        </section>
+        <ServiceModal service={openService} icon={openService ? ICONS[openService.icon] : null} onClose={() => setOpenService(null)} />
 
-      {/* SERVICES */}
-      <section className={`${s.section} ${s.services}`} id="services">
-        <div className={s.container}>
-          <div className={s.sectionTag}>What we offer</div>
-          <h2 className={s.sectionTitle}>Complete shipping solutions for every need</h2>
-          <p className={s.sectionSub}>Whether you need to send a document across town or a full container across the ocean, IFF has the solution — and the experience to back it up.</p>
-          <div className={s.servicesGrid}>
-            <div className={s.serviceCard}>
-              <div className={s.serviceIcon}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="m2 6 10 8 10-8"/></svg></div>
-              <h3>Courier &amp; Small Packages</h3>
-              <p>Door-to-door courier service for envelopes, documents, and small packages across Canada and the US.</p>
-              <span className={`${s.serviceTag} ${s.serviceTagInstant}`}>&#9889; Instant quotes available</span>
-            </div>
-            <div className={s.serviceCard}>
-              <div className={s.serviceIcon}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><rect x="1" y="3" width="15" height="13" rx="1"/><path d="M16 8h4l3 5v3h-7V8z"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/></svg></div>
-              <h3>LTL &amp; FTL Trucking</h3>
-              <p>Less-than-truckload and full truckload freight across Canada and the US from our network of top-tier carriers.</p>
-              <span className={`${s.serviceTag} ${s.serviceTagInstant}`}>&#9889; Instant quotes available</span>
-            </div>
-            <div className={s.serviceCard}>
-              <div className={s.serviceIcon}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg></div>
-              <h3>Air Freight</h3>
-              <p>Import and export air freight solutions for time-sensitive cargo. International and domestic routes.</p>
-              <span className={s.serviceTag}>Request spot rate</span>
-            </div>
-            <div className={s.serviceCard}>
-              <div className={s.serviceIcon}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M3 17l4-8 4 4 4-6 4 10"/><path d="M3 21h18"/></svg></div>
-              <h3>Ocean Freight</h3>
-              <p>LCL and FCL ocean freight between Canada and the US. Cost-effective container solutions for your cargo.</p>
-              <span className={s.serviceTag}>Request spot rate</span>
-            </div>
-            <div className={s.serviceCard}>
-              <div className={s.serviceIcon}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg></div>
-              <h3>Customs Clearance</h3>
-              <p>Expert customs brokerage for import and export shipments. We handle all documentation and compliance.</p>
-              <span className={s.serviceTag}>Request spot rate</span>
-            </div>
-            <div className={s.serviceCard}>
-              <div className={s.serviceIcon}><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
-              <h3>Declared Value &amp; Drayage</h3>
-              <p>Declared value coverage for your shipments plus drayage services for port and rail container pickup and delivery.</p>
-              <span className={s.serviceTag}>Request spot rate</span>
-            </div>
-          </div>
-        </div>
-      </section>
+        {/* About IFF and what an account gives you */}
+        <section className={s.section} id="about">
+          <div className={s.container}>
+            <div className={s.aboutGrid}>
+              <div className={s.aboutVisual}>
+                <div className={s.aboutPanel}>
+                  <img src="/images/about-port.jpg" alt="Toronto waterfront at sunset with a cargo plane, container ship, port cranes and trucks" className={s.aboutPhoto} />
+                </div>
+              </div>
 
-      {/* FOOTER */}
-      <footer className={s.footer}>
-        <div className={s.container}>
-          <div className={s.footerGrid}>
-            <div className={s.footerBrand}>
-              <img src="/logo-white.svg" alt="IFF" />
-              <p>Your trusted freight partner since 1993. Shipping solutions for every need — from envelopes to ocean containers.</p>
-            </div>
-            <div className={s.footerCol}>
-              <h4>Services</h4>
-              <a href="#services">Courier &amp; Parcels</a>
-              <a href="#services">LTL &amp; FTL Freight</a>
-              <a href="#services">Air Freight</a>
-              <a href="#services">Ocean Freight</a>
-              <a href="#services">Customs Clearance</a>
-            </div>
-            <div className={s.footerCol}>
-              <h4>Company</h4>
-              <a href="#why">About IFF</a>
-              <a href="#contact">Contact</a>
-              <a href="#portal">Ship Online</a>
-            </div>
-            <div className={s.footerCol}>
-              <h4>Contact</h4>
-              <a href="tel:4167984151">416 798 4151</a>
-              <a href="mailto:info@iffcargo.com">info@iffcargo.com</a>
-              <a href="#">286 Attwell Drive, Unit 16<br />Toronto, ON M9W 5B2</a>
+              <div>
+                <h2 className={s.sectionTitle}>Three decades of freight experience, now online.</h2>
+                <p className={`${s.sectionSub} ${s.aboutLead}`}>Since 1993, International Freight Forwarders has been the freight partner businesses rely on when it matters. A free account puts that experience and our carrier network at your fingertips.</p>
+                <ul className={s.reasons}>
+                  {REASONS.map(r => (
+                    <li key={r.title}>
+                      <span className={s.reasonIcon}>{ICONS[r.icon]}</span>
+                      <div><h3>{r.title}</h3><p>{r.text}</p></div>
+                    </li>
+                  ))}
+                </ul>
+                <div className={s.aboutActions}>
+                  <Link href="/register" className={s.btnPrimary}>Create a free account</Link>
+                  <Link href="#contact" className={s.btnGhost}>Talk to our team</Link>
+                </div>
+              </div>
             </div>
           </div>
-          <div className={s.footerBottom}>
-            <span>&copy; 2026 International Freight Forwarders. All rights reserved.</span>
-            <span>Trusted since 1993</span>
+        </section>
+
+        {/* How it works: the five portal steps, played as an example screen */}
+        <section className={`${s.section} ${s.sectionMuted}`} id="how-it-works">
+          <div className={s.container}>
+            <div className={s.sectionHead}>
+              <h2 className={s.sectionTitle}>How to get a quote</h2>
+              <p className={s.sectionSub}>Five steps from first price to delivery, in the same portal you will use. Our team is a phone call away at every step.</p>
+            </div>
+            <HowItWorks />
           </div>
-        </div>
-      </footer>
-    </>
+        </section>
+
+        {/* FAQ */}
+        <section className={s.section} id="faq">
+          <div className={s.container}>
+            <div className={s.faqHead}>
+              <div>
+                <h2 className={s.sectionTitle}>Questions we hear most</h2>
+              </div>
+              <p className={s.sectionSub}>Something else on your mind? Call <a href="tel:+14167984151">416 798 4151</a> or <a href="#contact">send us a message</a>.</p>
+            </div>
+            <dl className={s.faqList}>
+              {FAQ.map(f => (
+                <div key={f.q} className={s.faqItem}>
+                  <dt>{f.q}</dt>
+                  <dd>{f.a}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        </section>
+
+        {/* Contact */}
+        <section className={`${s.section} ${s.sectionMuted}`} id="contact">
+          <div className={s.container}>
+            <h2 className={s.sectionTitle}>We&apos;re here to help</h2>
+            <div className={s.contactGrid}>
+              <div>
+                <dl className={s.contactList}>
+                  <div>
+                    <dt>Address</dt>
+                    <dd>286 Attwell Drive, Unit 16<br />Toronto, ON M9W 5B2<br />Canada</dd>
+                  </div>
+                  <div>
+                    <dt>Phone</dt>
+                    <dd><a href="tel:+14167984151">416 798 4151</a><br /><a href="tel:+18777984151">1 877 798 4151</a> (toll free)</dd>
+                  </div>
+                  <div>
+                    <dt>Email</dt>
+                    <dd><a href="mailto:info@iffcargo.com">info@iffcargo.com</a></dd>
+                  </div>
+                  <div>
+                    <dt>Hours</dt>
+                    <dd>Monday to Friday, 9:00 a.m. to 5:00 p.m.</dd>
+                  </div>
+                </dl>
+              </div>
+              <ContactForm />
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }

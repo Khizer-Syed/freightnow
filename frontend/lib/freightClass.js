@@ -14,6 +14,6 @@ export function estimateFreightClass({ weight, pieces, length, width, height }) 
   const n = Math.max(1, Number(pieces) || 1);
   if (!(w > 0 && l > 0 && wd > 0 && h > 0)) return null;
   const density = w / ((l * wd * h * n) / 1728);
-  const row = FREIGHT_CLASS_TABLE.find(([min]) => density >= min);
+  const row = FREIGHT_CLASS_TABLE.find(([min]) => density + 1e-9 >= min); // epsilon: exact boundaries (13.5) aren't lost to float error
   return { density: Math.round(density * 10) / 10, freightClass: String(row ? row[1] : 500) };
 }

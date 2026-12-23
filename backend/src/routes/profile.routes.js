@@ -82,16 +82,20 @@ router.post('/accept-terms', authenticate, async (req, res, next) => {
     const ip = req.headers['x-forwarded-for'] || req.socket.remoteAddress || 'unknown';
     const now = new Date();
 
+    const marketingOptIn = req.body?.marketingOptIn === true;
     await User.findByIdAndUpdate(req.user.id, {
       termsAcceptedAt: now,
       termsAcceptedFromIp: ip,
       fedexTermsAcceptedAt: now,
       fedexTermsAcceptedFromIp: ip,
+      'notifications.promotional': marketingOptIn,
+      marketingConsentAt: marketingOptIn ? now : null,
     });
 
     activityLogService.logActivity(req.user.id, req.user.companyId, 'terms_accepted', {
       ip,
       acceptedAt: now,
+      marketingOptIn,
     });
 
     res.json({ accepted: true, acceptedAt: now });

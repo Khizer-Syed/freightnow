@@ -1,6 +1,9 @@
 'use client';
 import { Suspense, useEffect, useState } from 'react';
 import Link from 'next/link';
+import SiteHeader from '@/components/site/SiteHeader';
+import SiteFooter from '@/components/site/SiteFooter';
+import ConsentChecks from '@/components/site/ConsentChecks';
 import { useSearchParams } from 'next/navigation';
 import { API_URL } from '@/lib/api';
 import AddressAutocomplete from '@/components/AddressAutocomplete';
@@ -71,25 +74,42 @@ function QuoteRequestForm() {
   const [submitting, setSubmitting] = useState(false);
   const [done, setDone] = useState(null); // { requestNumber }
   const [serverError, setServerError] = useState('');
+  const [consent, setConsent] = useState({ terms: false, marketing: false });
 
   // Carry over what the visitor typed in the home page quote card.
   useEffect(() => {
     const from = params.get('from'); const to = params.get('to');
     const weight = params.get('weight'); const type = params.get('type'); const date = params.get('date');
+    const metric = params.get('unit') === 'metric';
+    const dims = { length: params.get('length'), width: params.get('width'), height: params.get('height') };
+    const pieces = params.get('pieces'); const commodity = params.get('commodity');
+    const volume = params.get('volume');
     setForm(f => ({
       ...f,
       ...(from && { origin: from }),
       ...(to && { destination: to }),
       ...(type === 'freight' && { mode: 'land' }),
+      ...(['air', 'ocean', 'land'].includes(params.get('mode')) && { mode: params.get('mode') }),
+      ...(['ltl', 'ftl', 'lcl', 'fcl'].includes(volume) && { volume }),
       notes: [
         type && `Shipment type on the home page: ${type}`,
+        commodity && `Commodity: ${commodity}`,
         date && `Pickup date: ${date}`,
       ].filter(Boolean).join('\n'),
     }));
-    // The home card asks for the weight of one item: start the item list with it, and open the
-    // details for parcels and freight so the visitor adds the size too.
-    if (weight || type === 'parcel' || type === 'freight') {
-      setItems([{ ...emptyItem(), ...(weight && { weight, weightUnit: 'lb', dimUnit: 'in' }) }]);
+    // The home form asks for the size and weight: start the item list with them, and open the
+    // details for parcels and freight so the visitor can check or add to them.
+    const hasDims = dims.length || dims.width || dims.height;
+    if (weight || hasDims || type === 'parcel' || type === 'freight') {
+      setItems([{
+        ...emptyItem(),
+        ...(metric ? { weightUnit: 'kg', dimUnit: 'cm' } : (weight || hasDims) && { weightUnit: 'lb', dimUnit: 'in' }),
+        ...(weight && { weight }),
+        ...(dims.length && { length: dims.length }),
+        ...(dims.width && { width: dims.width }),
+        ...(dims.height && { height: dims.height }),
+        ...(pieces && { quantity: pieces }),
+      }]);
       setShowItems(true);
     }
   }, [params]);
@@ -105,6 +125,7 @@ function QuoteRequestForm() {
     if (form.origin.trim().length < 2) e.origin = 'Enter the origin';
     if (form.destination.trim().length < 2) e.destination = 'Enter the destination';
     if (!form.mode) e.mode = 'Choose a shipping mode';
+    if (!consent.terms) e.terms = 'Please accept the Terms and Conditions';
     if (VOLUMES[form.mode] && !form.volume) e.volume = 'Choose the shipping volume';
     if (showItems) {
       items.forEach((it, i) => {
@@ -145,6 +166,8 @@ function QuoteRequestForm() {
           ...(form.notes.trim() && { notes: form.notes.trim() }),
           source: params.get('from') || params.get('to') ? 'home' : 'direct',
           website: form.website,
+          acceptTerms: consent.terms,
+          marketingOptIn: consent.marketing,
         }),
       });
       const data = await res.json().catch(() => ({}));
@@ -305,6 +328,8 @@ function QuoteRequestForm() {
         <input id="q-website" tabIndex={-1} autoComplete="off" value={form.website} onChange={set('website')} />
       </div>
 
+      <ConsentChecks idPrefix="q" terms={consent.terms} marketing={consent.marketing} error={errors.terms}
+        onTerms={v => setConsent(c => ({ ...c, terms: v }))} onMarketing={v => setConsent(c => ({ ...c, marketing: v }))} />
       {serverError && <div className={s.serverError}>{serverError}</div>}
       <div className={s.actions}>
         <button type="submit" className={s.btnPrimary} disabled={submitting}>{submitting ? 'Sending…' : 'Submit request'}</button>
@@ -317,22 +342,21 @@ function QuoteRequestForm() {
 export default function QuoteRequestPage() {
   return (
     <div className={s.page}>
-      <header className={s.header}>
-        <div className={s.headerInner}>
-          <Link href="/" className={s.logo}><img src="/logo.svg" alt="IFF" /></Link>
-          <div className={s.headerLinks}>
-            <Link href="/login" className={s.btnOutline}>Sign in</Link>
-            <Link href="/register" className={s.btnAccent}>Sign up for instant rates</Link>
-          </div>
+      <SiteHeader />
+      <section className={s.banner}>
+        <div className={s.bannerInner}>
+          <p className={s.bannerKicker}>No account needed</p>
+          <h1>Request a quote</h1>
+          <p className={s.intro}>Tell us about your shipment and an IFF representative will contact you with a price. Want prices right now? <Link href="/register">Create a free account</Link> for instant courier and LTL rates.</p>
         </div>
-      </header>
+      </section>
       <main className={s.main}>
-        <h1>Request a quote</h1>
-        <p className={s.intro}>No account needed. Tell us about your shipment and an IFF representative will contact you shortly with a price. Required fields are marked with an asterisk (*).</p>
+        <p className={s.required}>Required fields are marked with an asterisk (*).</p>
         <Suspense fallback={<div className={s.card}>Loading…</div>}>
           <QuoteRequestForm />
         </Suspense>
       </main>
+      <SiteFooter showTalk={false} />
     </div>
   );
 }

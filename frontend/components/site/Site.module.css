@@ -1,0 +1,118 @@
+/* Shared public-site chrome: header and footer */
+.container { max-width: 1200px; margin: 0 auto; padding: 0 32px; }
+
+/* ---------- Header ---------- */
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  background: rgba(255, 255, 255, .86);
+  backdrop-filter: saturate(180%) blur(12px);
+  -webkit-backdrop-filter: saturate(180%) blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+.headerStatic { position: relative; background: #fff; backdrop-filter: none; -webkit-backdrop-filter: none; }
+.headerStatic .navLinks a { font-weight: 600; }
+.headerStatic .btnSignIn { border-radius: 3px; }
+.headerInner { max-width: 1200px; margin: 0 auto; padding: 0 32px; height: 76px; display: flex; align-items: center; gap: 36px; }
+.brand { display: flex; align-items: center; gap: 14px; border-radius: var(--r-sm); }
+.brand img { height: 46px; width: auto; display: block; }
+.brandName {
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
+  font-size: var(--fs-md);
+  font-weight: 600;
+  letter-spacing: -.01em;
+  color: var(--petrol-900);
+  white-space: nowrap;
+}
+.navLinks { display: flex; align-items: center; gap: 28px; }
+.navLinks a { font-size: var(--fs-base); font-weight: 500; color: var(--slate); padding: 6px 0; transition: color .15s; }
+.navLinks a:hover { color: var(--petrol); }
+.navCta { margin-left: auto; display: flex; gap: 18px; align-items: center; }
+.navTrack { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-base); font-weight: 600; color: var(--petrol); }
+.navTrack:hover { color: var(--petrol-700); }
+.btnSignIn {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: 3px;
+  background: var(--petrol-900);
+  font-size: var(--fs-base);
+  font-weight: 600;
+  color: #fff;
+  transition: background .15s;
+}
+.btnSignIn:hover { background: var(--petrol); }
+
+/* ---------- Footer ---------- */
+.footer { background: var(--petrol-900); color: #fff; padding: 72px 0 28px; }
+
+/* "Ready to ship?" band */
+.cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 32px;
+  padding: 36px 40px;
+  margin-bottom: 40px;
+  border-radius: 3px;
+  background:
+    radial-gradient(70% 140% at 100% 0%, rgba(240, 165, 0, .16) 0%, rgba(240, 165, 0, 0) 60%),
+    rgba(255, 255, 255, .06);
+  border: 1px solid rgba(255, 255, 255, .1);
+}
+.ctaText h2 { font-size: 28px; font-weight: 700; letter-spacing: -.025em; color: #fff; margin-bottom: 6px; }
+.ctaText p { font-size: var(--fs-md); line-height: 1.6; color: rgba(255, 255, 255, .75); }
+.ctaActions { display: flex; flex-wrap: wrap; gap: 12px; flex: none; }
+.btnAmber {
+  display: inline-flex;
+  align-items: center;
+  height: 46px;
+  padding: 0 22px;
+  border-radius: 3px;
+  background: var(--amber-500);
+  font-size: var(--fs-md);
+  font-weight: 700;
+  color: var(--petrol-900);
+  transition: background .15s;
+}
+.btnAmber:hover { background: #ffb81f; }
+.btnLine { display: inline-flex; align-items: center; height: 46px; padding: 0 22px; border: 1px solid rgba(255, 255, 255, .35); border-radius: 3px; font-size: var(--fs-md); font-weight: 600; color: #fff; transition: border-color .15s, background .15s; }
+.btnLine:hover { border-color: #fff; background: rgba(255, 255, 255, .08); }
+
+/* Ways to reach IFF */
+.reach { list-style: none; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; padding-bottom: 40px; margin-bottom: 40px; border-bottom: 1px solid rgba(255, 255, 255, .12); }
+.reach li { display: flex; gap: 14px; align-items: flex-start; }
+.reachIcon { flex: none; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; border-radius: 3px; background: rgba(255, 255, 255, .08); color: var(--amber-500); }
+.reach div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.reachLabel { font-size: var(--fs-xs); font-weight: 600; color: rgba(255, 255, 255, .55); }
+.reach div > a, .reachMain { font-size: 17px; font-weight: 600; color: #fff; }
+.reach div > a:hover { color: var(--amber-500); }
+.reachMeta { font-size: var(--fs-sm); color: rgba(255, 255, 255, .62); }
+.reachMeta a { color: rgba(255, 255, 255, .85); }
+.reachMeta a:hover { color: #fff; }
+
+.footerGrid { display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 40px; margin-bottom: 36px; }
+.footerAbout p { max-width: 30ch; font-size: var(--fs-base); line-height: 1.6; color: rgba(255, 255, 255, .68); }
+.footer h4 { margin-bottom: 14px; font-size: var(--fs-base); font-weight: 600; color: #fff; }
+.footerCol a, .footerCol span { display: block; margin-bottom: 9px; font-size: var(--fs-base); line-height: 1.5; color: rgba(255, 255, 255, .68); }
+.footerCol a:hover { color: #fff; }
+.footerBottom { display: flex; flex-wrap: wrap; gap: 8px 24px; justify-content: space-between; padding-top: 20px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: var(--fs-sm); color: rgba(255, 255, 255, .5); }
+
+@media (max-width: 1000px) {
+  .navLinks, .navTrack { display: none; }
+  .cta { flex-direction: column; align-items: flex-start; padding: 28px; }
+  .reach { grid-template-columns: 1fr; gap: 20px; }
+  .footerGrid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .footerAbout { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .container, .headerInner { padding: 0 16px; }
+  .headerInner { height: 64px; gap: 12px; }
+  .brand { gap: 10px; }
+  .brand img { height: 36px; }
+  .brandName { padding-left: 10px; font-size: var(--fs-sm); white-space: normal; max-width: 12ch; line-height: 1.25; }
+  .footerGrid { grid-template-columns: 1fr 1fr; }
+}
